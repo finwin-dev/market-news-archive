@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>マーケット・暗号資産ブリーフィング アーカイブ</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="badge">LIVE ARCHIVE</span>
+        <h1>マーケット・暗号資産ブリーフィング</h1>
+      </div>
+      <div class="controls">
+        <input id="search" type="search" placeholder="キーワード検索（日経平均、ドル円、BTCなど）..." />
+        <button id="theme-toggle" type="button" aria-label="テーマ切替">🌙</button>
+      </div>
+    </div>
+    <nav class="filters" aria-label="カテゴリ">
+      <button class="filter-btn active" data-cat="all">すべて</button>
+      <button class="filter-btn" data-cat="朝">朝（08:00）</button>
+      <button class="filter-btn" data-cat="昼">昼（12:00）</button>
+      <button class="filter-btn" data-cat="夕">夕（19:00）</button>
+      <button class="filter-btn" data-cat="夜">夜（00:00）</button>
+      <button class="filter-btn" data-cat="速報">速報</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">記事一覧（<span id="count">0</span>件）</div>
+      <div id="article-list" class="article-list">読み込み中...</div>
+    </aside>
+    <main class="reader">
+      <article id="article-body" class="article-body">
+        <p class="empty-msg">左の一覧から記事を選択してください。</p>
+      </article>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
