@@ -1,5 +1,13 @@
 [
   {
+    "id": "15PJ2YMG0FoMInnBbIHkrZcAFWCKlOeeaIR71kn9WxNc",
+    "title": "2026-12-06_1200_昼ブリーフィング",
+    "category": "昼",
+    "updated": "2026-12-06 12:08",
+    "plainText": "2026-12-06 昼マーケット簡略ブリーフィング\n暗号資産（USD建て）：Anthropic・OpenAI共同声明で過度な不安が後退、BTCは$43,656へ反発\n日曜日正午（12:06 JST / 03:06 UTC）の暗号資産市場は、前夜の急落から自律反発の動きとなり、ビットコイン（BTC）は$43,655.99（00:00 UTC比+1.43%）、イーサリアム（ETH）は$1,373.03（同+3.46%）へ戻しています。\n銘柄（12月6日 12:06 JST）\n現在値\n00:00 UTC比\n備考\nビットコイン（BTC）\n$43,655.99\n+1.43%\n一時$43,819.84まで回復\nイーサリアム（ETH）\n$1,373.03\n+3.46%\nBTCに対して堅調な戻り\nAnthropic・OpenAIが暗号脆弱性発見の共同声明、米政権も火消し：両社は5日、未公開AIモデルのテスト中に既存暗号の一部に数学的弱点を個別に発見し、米政府へ報告していた（2日のNSA警告の根拠）と公式に認めました。一方で「NISTの耐量子標準（ML-KEM・ML-DSA）には異なる数学的原理が使われており影響しない」「一般への差し迫った脅威はない」と明言し、2027年上期のPQC移行完了を目指す方針を表明。Axiosによると、トランプ政権と両社は市場パニック鎮静化へ協調声明を出しています（MACCUS、Brandefense）。\n米国株・地政学（週明けへの注目材料）：エヌビディアGB300の上海流出経路が判明\n上海の融資書類からGB300ラックのシリアル番号を特定：ブルームバーグは上海の融資関連文書から規制対象のエヌビディア製GB300ラックのシリアル番号を確認し、Gigabyteの保証データベースと照合したものの、購入元や中国流入経路は特定できていません。フアンCEOの議会証言直後の具体的流出証拠として、週明けの半導体株・輸出規制議論の材料となります（Asia Times / Bloomberg）。",
+    "html": "<h1>2026-12-06 昼マーケット簡略ブリーフィング</h1><h2>暗号資産（USD建て）：Anthropic・OpenAI共同声明で過度な不安が後退、BTCは$43,656へ反発</h2><p>日曜日正午（12:06 JST / 03:06 UTC）の暗号資産市場は、前夜の急落から自律反発の動きとなり、<strong>ビットコイン（BTC）は$43,655.99（00:00 UTC比+1.43%）</strong>、<strong>イーサリアム（ETH）は$1,373.03（同+3.46%）</strong>へ戻しています。</p><table><tr><th>銘柄（12月6日 12:06 JST）</th><th>現在値</th><th>00:00 UTC比</th><th>備考</th></tr><tr><td>ビットコイン（BTC）</td><td>$43,655.99</td><td>+1.43%</td><td>一時$43,819.84まで回復</td></tr><tr><td>イーサリアム（ETH）</td><td>$1,373.03</td><td>+3.46%</td><td>BTCに対して堅調な戻り</td></tr></table><li><strong>Anthropic・OpenAIが暗号脆弱性発見の共同声明、米政権も火消し</strong>：両社は5日、未公開AIモデルのテスト中に<strong>既存暗号の一部に数学的弱点を個別に発見し、米政府へ報告していた（2日のNSA警告の根拠）</strong>と公式に認めました。一方で<strong>「NISTの耐量子標準（ML-KEM・ML-DSA）には異なる数学的原理が使われており影響しない」「一般への差し迫った脅威はない」</strong>と明言し、2027年上期のPQC移行完了を目指す方針を表明。Axiosによると、トランプ政権と両社は市場パニック鎮静化へ協調声明を出しています（<a href=\"https://maccus.fr/en/anthropic-openai-encryption-flaws/\" target=\"_blank\" rel=\"noopener\">MACCUS</a>、<a href=\"https://brandefense.io/security-news/cryptography-weaknesses-openai-anthropic/\" target=\"_blank\" rel=\"noopener\">Brandefense</a>）。</li><h2>米国株・地政学（週明けへの注目材料）：エヌビディアGB300の上海流出経路が判明</h2><li><strong>上海の融資書類からGB300ラックのシリアル番号を特定</strong>：ブルームバーグは上海の融資関連文書から規制対象のエヌビディア製<strong>GB300ラック</strong>のシリアル番号を確認し、Gigabyteの保証データベースと照合したものの、購入元や中国流入経路は特定できていません。フアンCEOの議会証言直後の具体的流出証拠として、週明けの半導体株・輸出規制議論の材料となります（<a href=\"https://asiatimes.com/2026/12/a-serial-number-in-a-shanghai-loan-file-exposed-nvidias-gap/\" target=\"_blank\" rel=\"noopener\">Asia Times / Bloomberg</a>）。</li>"
+  },
+  {
     "id": "1MhqTNeVtcid7VTSoP9BYQ9vxr9MUvLQILD6VB4QBCMQ",
     "title": "2026-12-06_0800_朝ブリーフィング",
     "category": "朝",
