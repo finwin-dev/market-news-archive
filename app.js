@@ -1,15 +1,10 @@
 let allArticles = [];
-let availableMonths = [];     // [{ month, count, file }]
-let loadedMonths = new Set();
-let isLoadingMoreMonths = false;
 let currentSection = 'all';   // 'all' | 'briefing' | 'digest'
 let currentCategory = 'all';
 let filterUnreadOnly = false;
 let filterBookmarkedOnly = false;
 let currentId = null;
 let currentDailyDate = null;  // 1日まとめビュー選択中の日付 (YYYY-MM-DD | null)
-let isComposingSearch = false;
-let searchDebounceTimer = null;
 
 const STORAGE_KEYS = {
   theme: 'mna_theme',
@@ -86,9 +81,6 @@ function normalizeArticle(a) {
 
   const section = isDigest ? 'digest' : 'briefing';
   let category = a.category;
-  if ((!category || category === '市況') && title.includes('週次')) {
-    category = '週次';
-  }
   if (!category) {
     if (isDigest) {
       category = title.includes('アーカイブ') ? '過去アーカイブ' : 'ダイジェスト';
@@ -124,85 +116,28 @@ function formatDisplayTitle(title) {
   return title.replace(/^\d{4}-\d{2}-\d{2}_/, '');
 }
 
-// 月別JSON分割（posts/index.json + posts/YYYY-MM.json）を優先読み込みし、未存在時のみ articles.json へフォールバック
-async function fetchJsonNoCache(url) {
-  return await fetch(url, { cache: 'no-cache' });
-}
-
-function mergeArticles(newItems) {
-  const map = new Map();
-  allArticles.forEach(a => map.set(a.id, a));
-  (Array.isArray(newItems) ? newItems : []).forEach(raw => {
-    const norm = normalizeArticle(raw);
-    if (norm.id) map.set(norm.id, norm);
-  });
-  allArticles = Array.from(map.values());
-  allArticles.sort((a, b) => b.title.localeCompare(a.title));
-}
-
-async function fetchMonthEntry(entry) {
-  if (!entry || loadedMonths.has(entry.month)) return [];
-  const url = entry.file || `posts/${entry.month}.json`;
-  const res = await fetchJsonNoCache(url);
-  if (!res.ok) return [];
-  const items = await res.json();
-  loadedMonths.add(entry.month);
-  return Array.isArray(items) ? items : [];
-}
-
-async function fetchInitialArticlesData() {
-  availableMonths = [];
-  loadedMonths.clear();
-
+// 将来の月別JSON分割（posts/index.json）にも透過対応しつつ、現行 posts/articles.json を読み込み
+async function fetchArticlesData() {
+  const bust = '?v=' + Date.now();
   try {
-    const idxRes = await fetchJsonNoCache('posts/index.json');
+    const idxRes = await fetch('posts/index.json' + bust);
     if (idxRes.ok) {
       const idx = await idxRes.json();
       if (idx && Array.isArray(idx.months) && idx.months.length) {
-        availableMonths = idx.months.map(m =>
-          typeof m === 'string'
-            ? { month: m, count: null, file: `posts/${m}.json` }
-            : { month: String(m.month || ''), count: typeof m.count === 'number' ? m.count : null, file: m.file || `posts/${m.month}.json` }
-        ).filter(m => m.month);
-
-        const initialChunks = [];
-        let collected = 0;
-        for (const entry of availableMonths) {
-          if (initialChunks.length >= 2 && collected >= 60) break;
-          const items = await fetchMonthEntry(entry);
-          initialChunks.push(...items);
-          collected += items.length;
-        }
-        return initialChunks;
+        const chunks = await Promise.all(
+          idx.months.slice(0, 3).map(m =>
+            fetch(`posts/${m}.json${bust}`).then(r => (r.ok ? r.json() : [])).catch(() => [])
+          )
+        );
+        const merged = chunks.flat();
+        if (merged.length) return merged;
       }
     }
   } catch (_) {}
 
-  const res = await fetchJsonNoCache('posts/articles.json');
+  const res = await fetch('posts/articles.json' + bust);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return await res.json();
-}
-
-async function loadNextOlderMonth() {
-  if (isLoadingMoreMonths) return;
-  const nextEntry = availableMonths.find(m => !loadedMonths.has(m.month));
-  if (!nextEntry) return;
-
-  isLoadingMoreMonths = true;
-  renderList();
-  try {
-    const items = await fetchMonthEntry(nextEntry);
-    mergeArticles(items);
-    renderTickerBar();
-    updateCounts();
-    renderTrendBar();
-  } catch (_) {
-    // 失敗時はボタンを再操作可能に戻す
-  } finally {
-    isLoadingMoreMonths = false;
-    renderList();
-    renderPager();
-  }
 }
 
 function applyTheme(theme) {
@@ -219,9 +154,7 @@ function applyFontSize(size) {
   document.documentElement.setAttribute('data-font', valid);
   localStorage.setItem(STORAGE_KEYS.font, valid);
   document.querySelectorAll('.font-btn').forEach(btn => {
-    const isActive = btn.dataset.font === valid;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-pressed', String(isActive));
+    btn.classList.toggle('active', btn.dataset.font === valid);
   });
 }
 
@@ -232,8 +165,9 @@ async function init() {
   updateHeaderHeightVar();
 
   try {
-    const raw = await fetchInitialArticlesData();
-    mergeArticles(raw);
+    const raw = await fetchArticlesData();
+    allArticles = (Array.isArray(raw) ? raw : []).map(normalizeArticle);
+    allArticles.sort((a, b) => b.title.localeCompare(a.title));
 
     renderTickerBar();
     updateCounts();
@@ -262,7 +196,7 @@ async function init() {
 // ============================================================
 function extractLatestMarketTickers() {
   const targets = [
-    { key: 'nikkei', label: '日経平均', re: /日経平均/, excludeRe: /(先物|VI)/i },
+    { key: 'nikkei', label: '日経平均', re: /日経平均/ },
     { key: 'sp500',  label: 'S&P 500',  re: /S&P\s*500/i },
     { key: 'usdjpy', label: 'USD/JPY',  re: /(USD\/JPY|ドル円)/i },
     { key: 'us10y',  label: '米10年債', re: /米10年/ },
@@ -274,16 +208,16 @@ function extractLatestMarketTickers() {
   const briefings = allArticles.filter(a => a.section === 'briefing').slice(0, 10);
   for (const article of briefings) {
     const tmp = document.createElement('template');
-    tmp.innerHTML = sanitizeHtml(article.html || '');
+    tmp.innerHTML = article.html || '';
     const rows = tmp.content.querySelectorAll('tr');
     for (const row of rows) {
       const cells = Array.from(row.querySelectorAll('td')).map(td => td.textContent.trim());
       if (cells.length < 2) continue;
       for (const t of targets) {
         if (found[t.key]) continue;
-        if (t.re.test(cells[0]) && (!t.excludeRe || !t.excludeRe.test(cells[0]))) {
-          const val = cells[1].split(/\s+\/\s+/)[0].trim();
-          const chg = (cells[2] || '').split(/\s+\/\s+/)[0].trim();
+        if (t.re.test(cells[0])) {
+          const val = cells[1].split('/')[0].trim();
+          const chg = (cells[2] || '').split('/')[0].trim();
           if (val && val !== '—') {
             found[t.key] = { label: t.label, val, chg, articleId: article.id };
           }
@@ -296,14 +230,6 @@ function extractLatestMarketTickers() {
   return targets.map(t => found[t.key]).filter(Boolean);
 }
 
-function detectTickerDirection(chg) {
-  const s = String(chg || '').trim();
-  if (!s || s.includes('±') || /^[—\-]+$/.test(s)) return '';
-  const m = s.match(/[+＋\-−▼]/);
-  if (!m) return '';
-  return /[+＋]/.test(m[0]) ? 'up' : 'down';
-}
-
 function renderTickerBar() {
   const bar = document.getElementById('ticker-bar');
   const tickers = extractLatestMarketTickers();
@@ -313,7 +239,9 @@ function renderTickerBar() {
   }
   bar.hidden = false;
   bar.innerHTML = tickers.map(t => {
-    const dirClass = detectTickerDirection(t.chg);
+    let dirClass = '';
+    if (/[+＋]/.test(t.chg)) dirClass = 'up';
+    else if (/[-−▲▼]/.test(t.chg)) dirClass = 'down';
     const chgHtml = t.chg ? `<span class="ticker-chg ${dirClass}">${escapeHtml(t.chg)}</span>` : '';
     return `
       <button type="button" class="ticker-chip" data-article-id="${escapeHtml(t.articleId)}" title="出典ブリーフィングを開く">
@@ -415,17 +343,8 @@ function renderList() {
   const items = getFiltered();
   document.getElementById('count').textContent = items.length;
   const container = document.getElementById('article-list');
-  const nextMonth = availableMonths.find(m => !loadedMonths.has(m.month));
-  const loadMoreHtml = nextMonth
-    ? `<button type="button" class="load-more-months-btn" ${isLoadingMoreMonths ? 'disabled' : ''}>${
-        isLoadingMoreMonths
-          ? '読み込み中...'
-          : `過去の月を読み込む（${escapeHtml(nextMonth.month)}${nextMonth.count != null ? `・${nextMonth.count}件` : ''}）`
-      }</button>`
-    : '';
-
   if (!items.length) {
-    container.innerHTML = '<p class="empty-msg">該当する記事がありません。</p>' + loadMoreHtml;
+    container.innerHTML = '<p class="empty-msg">該当する記事がありません。</p>';
     return;
   }
 
@@ -473,80 +392,34 @@ function renderList() {
       </button>
     `;
   }
-  container.innerHTML = html + loadMoreHtml;
+  container.innerHTML = html;
 }
-
-const ALLOWED_HTML_TAGS = new Set([
-  'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-  'P', 'BR', 'HR', 'UL', 'OL', 'LI',
-  'STRONG', 'B', 'EM', 'I', 'CODE', 'PRE', 'BLOCKQUOTE',
-  'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD',
-  'DIV', 'SPAN', 'A', 'MARK'
-]);
-
-const DROP_ENTIRELY_TAGS = new Set([
-  'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH',
-  'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'OPTION',
-  'LINK', 'META', 'BASE', 'NOSCRIPT', 'TEMPLATE'
-]);
 
 function sanitizeHtml(dirtyHtml) {
   const template = document.createElement('template');
   template.innerHTML = dirtyHtml || '';
 
-  const cleanNode = parent => {
-    const children = Array.from(parent.childNodes);
-    for (const child of children) {
-      if (child.nodeType === Node.COMMENT_NODE) {
-        child.remove();
-        continue;
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+  const blocked = template.content.querySelectorAll('script, iframe, object, embed, style, link, meta');
+  blocked.forEach(el => el.remove());
 
-      const tag = child.tagName.toUpperCase();
-      if (DROP_ENTIRELY_TAGS.has(tag)) {
-        child.remove();
-        continue;
-      }
-
-      cleanNode(child);
-
-      if (!ALLOWED_HTML_TAGS.has(tag)) {
-        const frag = document.createDocumentFragment();
-        while (child.firstChild) frag.appendChild(child.firstChild);
-        child.replaceWith(frag);
-        continue;
-      }
-
-      for (const attr of Array.from(child.attributes)) {
-        const name = attr.name.toLowerCase();
-        const val = attr.value.trim();
-        let keep = false;
-
-        if (tag === 'A' && name === 'href') {
-          if (/^https?:\/\//i.test(val) || /^#[a-zA-Z0-9_-]+$/.test(val)) {
-            keep = true;
-          }
-        } else if (tag === 'DIV' && name === 'class' && val === 'table-wrap') {
-          keep = true;
-        } else if ((tag === 'TD' || tag === 'TH') && (name === 'colspan' || name === 'rowspan') && /^\d+$/.test(val)) {
-          keep = true;
-        }
-
-        if (!keep) child.removeAttribute(attr.name);
-      }
-
-      if (tag === 'A') {
-        const href = child.getAttribute('href');
-        if (href && /^https?:\/\//i.test(href)) {
-          child.setAttribute('target', '_blank');
-          child.setAttribute('rel', 'noopener noreferrer');
-        }
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT);
+  let node;
+  while ((node = walker.nextNode())) {
+    for (const attr of Array.from(node.attributes)) {
+      const name = attr.name.toLowerCase();
+      const val = attr.value.trim();
+      if (name.startsWith('on')) {
+        node.removeAttribute(attr.name);
+      } else if ((name === 'href' || name === 'src') && !/^https?:\/\//i.test(val) && !val.startsWith('#')) {
+        node.removeAttribute(attr.name);
       }
     }
-  };
+    if (node.tagName === 'A' && node.getAttribute('href')) {
+      node.setAttribute('target', '_blank');
+      node.setAttribute('rel', 'noopener noreferrer');
+    }
+  }
 
-  cleanNode(template.content);
   return template.innerHTML;
 }
 
@@ -732,34 +605,13 @@ function selectArticle(id, opts = { updateHash: true, scroll: true }) {
   }
 }
 
-function refreshArticleHighlight() {
-  const bodyEl = document.getElementById('article-body');
-  if (!bodyEl) return;
-  bodyEl.querySelectorAll('mark.search-hl').forEach(mark => {
-    mark.replaceWith(document.createTextNode(mark.textContent || ''));
-  });
-  bodyEl.normalize();
-  highlightSearchTerms(bodyEl, document.getElementById('search').value);
-}
-
 // ============================================================
 // 1日まとめ（デイリービュー）モード
 // ============================================================
-function extractTimeSortKey(title) {
-  const m = String(title || '').match(/\d{4}-\d{2}-\d{2}_(\d{4})/);
-  return m ? m[1] : '9999';
-}
-
 function selectDailyView(dateStr, opts = { updateHash: true, scroll: true }) {
-  const filteredDay = getFiltered().filter(a => a.date === dateStr);
-  const sourceList = filteredDay.length
-    ? filteredDay
-    : (opts.updateHash === false ? allArticles.filter(a => a.date === dateStr) : []);
-
-  const dayArticles = sourceList.slice().sort((a, b) => {
-    const tDiff = extractTimeSortKey(a.title).localeCompare(extractTimeSortKey(b.title));
-    return tDiff !== 0 ? tDiff : a.title.localeCompare(b.title);
-  });
+  const dayArticles = allArticles
+    .filter(a => a.date === dateStr)
+    .sort((a, b) => a.title.localeCompare(b.title)); // 時系列（朝 -> 昼 -> 夕 -> 夜）
 
   if (!dayArticles.length) return;
 
@@ -839,26 +691,14 @@ function escapeHtml(s) {
 // ============================================================
 // イベントリスナー
 // ============================================================
-function applySearchFilterNow() {
+document.getElementById('search').addEventListener('input', () => {
   renderList();
   renderTrendBar();
-  renderPager();
-  refreshArticleHighlight();
-}
-
-const searchInput = document.getElementById('search');
-searchInput.addEventListener('compositionstart', () => {
-  isComposingSearch = true;
-});
-searchInput.addEventListener('compositionend', () => {
-  isComposingSearch = false;
-  clearTimeout(searchDebounceTimer);
-  searchDebounceTimer = setTimeout(applySearchFilterNow, 180);
-});
-searchInput.addEventListener('input', () => {
-  if (isComposingSearch) return;
-  clearTimeout(searchDebounceTimer);
-  searchDebounceTimer = setTimeout(applySearchFilterNow, 180);
+  if (currentDailyDate) {
+    selectDailyView(currentDailyDate, { updateHash: false, scroll: false });
+  } else if (currentId) {
+    selectArticle(currentId, { updateHash: false, scroll: false });
+  }
 });
 
 document.getElementById('ticker-bar').addEventListener('click', e => {
@@ -874,16 +714,10 @@ document.getElementById('trend-bar').addEventListener('click', e => {
   const searchEl = document.getElementById('search');
   const isSame = searchEl.value.trim().toLowerCase() === chip.dataset.tag.toLowerCase();
   searchEl.value = isSame ? '' : chip.dataset.tag;
-  clearTimeout(searchDebounceTimer);
-  applySearchFilterNow();
+  searchEl.dispatchEvent(new Event('input'));
 });
 
 document.getElementById('article-list').addEventListener('click', e => {
-  const loadMoreBtn = e.target.closest('.load-more-months-btn');
-  if (loadMoreBtn) {
-    loadNextOlderMonth();
-    return;
-  }
   const dailyBtn = e.target.closest('.daily-view-btn');
   if (dailyBtn && dailyBtn.dataset.daily) {
     selectDailyView(dailyBtn.dataset.daily);
@@ -904,7 +738,6 @@ document.getElementById('article-body').addEventListener('click', e => {
     saveSet(STORAGE_KEYS.bookmarks, bookmarkIds);
     updateCounts();
     renderList();
-    renderPager();
     const saved = bookmarkIds.has(id);
     bmBtn.classList.toggle('saved', saved);
     bmBtn.textContent = saved ? '★ 保存済み' : '☆ 保存する';
@@ -915,8 +748,7 @@ document.getElementById('article-body').addEventListener('click', e => {
   if (tagBtn && tagBtn.dataset.tag) {
     const searchEl = document.getElementById('search');
     searchEl.value = tagBtn.dataset.tag;
-    clearTimeout(searchDebounceTimer);
-    applySearchFilterNow();
+    searchEl.dispatchEvent(new Event('input'));
   }
 });
 
@@ -943,8 +775,6 @@ document.querySelectorAll('.section-tab').forEach(tab => {
     const filtered = getFiltered();
     if (filtered.length && !filtered.some(a => a.id === currentId)) {
       selectArticle(filtered[0].id, { updateHash: true, scroll: false });
-    } else {
-      renderPager();
     }
   });
 });
@@ -980,7 +810,6 @@ document.getElementById('mark-all-read').addEventListener('click', () => {
   saveSet(STORAGE_KEYS.read, readIds);
   updateCounts();
   renderList();
-  renderPager();
 });
 
 document.querySelectorAll('.font-btn').forEach(btn => {
@@ -1003,12 +832,6 @@ window.addEventListener('hashchange', () => {
   }
 });
 
-if (typeof ResizeObserver === 'function') {
-  const headerEl = document.getElementById('site-header');
-  if (headerEl) {
-    new ResizeObserver(updateHeaderHeightVar).observe(headerEl);
-  }
-}
 window.addEventListener('resize', updateHeaderHeightVar);
 
 init();
