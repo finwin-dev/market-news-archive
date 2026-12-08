@@ -24,6 +24,7 @@ const SUB_FILTERS = {
     { cat: '夕', label: '夕（19:00）' },
     { cat: '夜', label: '夜（00:00）' },
     { cat: '速報', label: '速報' },
+    { cat: '週次', label: '週次まとめ' },
     { cat: 'ダイジェスト', label: 'クリプト見解ダイジェスト', digest: true }
   ],
   briefing: [
@@ -32,7 +33,8 @@ const SUB_FILTERS = {
     { cat: '昼', label: '昼（12:00）' },
     { cat: '夕', label: '夕（19:00）' },
     { cat: '夜', label: '夜（00:00）' },
-    { cat: '速報', label: '速報' }
+    { cat: '速報', label: '速報' },
+    { cat: '週次', label: '週次まとめ' }
   ],
   digest: [
     { cat: 'all', label: 'すべて', digest: true },
@@ -82,7 +84,8 @@ function normalizeArticle(a) {
   if (!category) {
     if (isDigest) {
       category = title.includes('アーカイブ') ? '過去アーカイブ' : 'ダイジェスト';
-    } else if (title.includes('速報')) category = '速報';
+    } else if (title.includes('週次')) category = '週次';
+    else if (title.includes('速報')) category = '速報';
     else if (title.includes('朝')) category = '朝';
     else if (title.includes('昼')) category = '昼';
     else if (title.includes('夕')) category = '夕';
