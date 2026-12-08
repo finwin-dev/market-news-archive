@@ -3,37 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>マーケット・暗号資産ブリーフィング アーカイブ</title>
+  <title>マーケット・クリプト見解アーカイブ</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" id="site-header">
     <div class="header-inner">
       <div class="brand">
         <span class="badge">LIVE ARCHIVE</span>
-        <h1>マーケット・暗号資産ブリーフィング</h1>
+        <h1>マーケット・クリプト見解アーカイブ</h1>
       </div>
       <div class="controls">
-        <input id="search" type="search" placeholder="キーワード検索（日経平均、ドル円、BTCなど）..." />
+        <input
+          id="search"
+          type="search"
+          placeholder="キーワード検索（日経平均、BTC、耐量子、The Blockなど）..."
+          aria-label="記事を検索"
+        />
         <button id="theme-toggle" type="button" aria-label="テーマ切替">🌙</button>
       </div>
     </div>
-    <nav class="filters" aria-label="カテゴリ">
-      <button class="filter-btn active" data-cat="all">すべて</button>
-      <button class="filter-btn" data-cat="朝">朝（08:00）</button>
-      <button class="filter-btn" data-cat="昼">昼（12:00）</button>
-      <button class="filter-btn" data-cat="夕">夕（19:00）</button>
-      <button class="filter-btn" data-cat="夜">夜（00:00）</button>
-      <button class="filter-btn" data-cat="速報">速報</button>
-    </nav>
+
+    <div class="nav-bars">
+      <nav class="section-tabs" role="tablist" aria-label="コンテンツ種別">
+        <button class="section-tab active" role="tab" aria-selected="true" data-section="all">
+          すべて <span class="tab-count" id="count-all">0</span>
+        </button>
+        <button class="section-tab" role="tab" aria-selected="false" data-section="briefing">
+          マーケットブリーフィング <span class="tab-count" id="count-briefing">0</span>
+        </button>
+        <button class="section-tab" role="tab" aria-selected="false" data-section="digest">
+          クリプト見解ダイジェスト <span class="tab-count" id="count-digest">0</span>
+        </button>
+      </nav>
+
+      <nav class="filters" id="sub-filters" aria-label="カテゴリ絞り込み">
+        <!-- app.js がセクションに応じて描画 -->
+      </nav>
+    </div>
   </header>
 
   <div class="layout">
-    <aside class="sidebar">
-      <div class="sidebar-header">記事一覧（<span id="count">0</span>件）</div>
+    <aside class="sidebar" aria-label="記事一覧">
+      <div class="sidebar-header">
+        <span>記事一覧（<span id="count">0</span>件）</span>
+      </div>
       <div id="article-list" class="article-list">読み込み中...</div>
     </aside>
-    <main class="reader">
+
+    <main class="reader" id="reader">
       <article id="article-body" class="article-body">
         <p class="empty-msg">左の一覧から記事を選択してください。</p>
       </article>
