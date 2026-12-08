@@ -1,9 +1,16 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-font="md">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="市況アーカイブ" />
+  <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
   <title>マーケット・クリプト見解アーカイブ</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%232563eb'/%3E%3Cpath d='M24 88 L48 62 L68 74 L104 34' fill='none' stroke='%23ffffff' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='104' cy='34' r='7' fill='%232dd4bf'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Cpath d='M34 124 L68 88 L96 104 L146 48' fill='none' stroke='%2360a5fa' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='146' cy='48' r='10' fill='%232dd4bf'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E3%83%9E%E3%83%BC%E3%82%B1%E3%83%83%E3%83%88%E3%83%BB%E3%82%AF%E3%83%AA%E3%83%97%E3%83%88%E8%A6%8B%E8%A7%A3%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96%22%2C%22short_name%22%3A%22%E5%B8%82%E6%B3%81%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1120%22%2C%22theme_color%22%3A%22%232563eb%22%7D" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,15 +21,25 @@
         <h1>マーケット・クリプト見解アーカイブ</h1>
       </div>
       <div class="controls">
-        <input
-          id="search"
-          type="search"
-          placeholder="キーワード検索（日経平均、BTC、耐量子、The Blockなど）..."
-          aria-label="記事を検索"
-        />
-        <button id="theme-toggle" type="button" aria-label="テーマ切替">🌙</button>
+        <div class="search-wrap">
+          <input
+            id="search"
+            type="search"
+            placeholder="キーワード検索（日経平均、BTC、耐量子、FOMC...）"
+            aria-label="記事を検索"
+          />
+          <span id="search-hit-badge" class="search-hit-badge" hidden></span>
+        </div>
+        <div class="font-controls" role="group" aria-label="文字サイズ">
+          <button type="button" class="font-btn" data-font="sm" title="文字サイズ：小">小</button>
+          <button type="button" class="font-btn active" data-font="md" title="文字サイズ：中">中</button>
+          <button type="button" class="font-btn" data-font="lg" title="文字サイズ：大">大</button>
+        </div>
+        <button id="theme-toggle" type="button" aria-label="テーマ切替" title="テーマ切替">🌙</button>
       </div>
     </div>
+
+    <div class="ticker-bar" id="ticker-bar" hidden aria-label="最新マーケット指標"></div>
 
     <div class="nav-bars">
       <nav class="section-tabs" role="tablist" aria-label="コンテンツ種別">
@@ -37,9 +54,19 @@
         </button>
       </nav>
 
-      <nav class="filters" id="sub-filters" aria-label="カテゴリ絞り込み">
-        <!-- app.js がセクションに応じて描画 -->
-      </nav>
+      <div class="filter-row">
+        <nav class="filters" id="sub-filters" aria-label="カテゴリ絞り込み"></nav>
+        <div class="state-filters" aria-label="表示状態フィルター">
+          <button type="button" id="filter-unread" class="state-btn" aria-pressed="false">
+            未読 <span class="mini-count" id="unread-count">0</span>
+          </button>
+          <button type="button" id="filter-bookmark" class="state-btn" aria-pressed="false">
+            ★ 保存 <span class="mini-count" id="bookmark-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="trend-bar" id="trend-bar" hidden aria-label="トレンドタグ"></div>
     </div>
   </header>
 
@@ -47,6 +74,7 @@
     <aside class="sidebar" aria-label="記事一覧">
       <div class="sidebar-header">
         <span>記事一覧（<span id="count">0</span>件）</span>
+        <button type="button" id="mark-all-read" class="text-action-btn" title="表示中の記事をすべて既読にする">すべて既読</button>
       </div>
       <div id="article-list" class="article-list">読み込み中...</div>
     </aside>
@@ -55,6 +83,7 @@
       <article id="article-body" class="article-body">
         <p class="empty-msg">左の一覧から記事を選択してください。</p>
       </article>
+      <nav id="article-pager" class="article-pager" aria-label="前後の記事" hidden></nav>
     </main>
   </div>
 
