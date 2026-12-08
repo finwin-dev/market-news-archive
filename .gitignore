@@ -1,3 +1,5 @@
 gas-sync/
+_backup_*/
+*.gdoc
 .DS_Store
 Thumbs.db

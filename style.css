@@ -498,6 +498,7 @@ a:focus-visible {
   margin-top: 3px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -730,10 +731,33 @@ mark.search-hl {
 .pager-dir { font-size: 0.72rem; color: var(--muted); font-weight: 700; display: block; }
 .pager-title { font-size: 0.86rem; font-weight: 600; display: block; margin-top: 3px; }
 
+.load-more-months-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.load-more-months-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.load-more-months-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .empty-msg { color: var(--muted); font-size: 0.92rem; }
 
 @media (max-width: 840px) {
-  .site-header { padding: 8px 12px 0; }
+  .site-header { position: static; padding: 8px 12px 0; }
   .layout { grid-template-columns: 1fr; }
   .sidebar {
     position: static;
