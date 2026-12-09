@@ -1,27 +1,27 @@
 /**
- * @fileoverview Centralized UI/application state, localStorage persistence, and theme/font controls.
- * Dependencies: ./config.js
+ * @fileoverview Centralized client-side state and safe localStorage persistence.
+ * Depends only on config.js.
  */
 
 import { STORAGE_KEYS } from './config.js';
 
 /**
- * Loads a string array from localStorage safely.
+ * Safely reads a string array from localStorage.
  * @param {string} key
- * @return {string[]}
+ * @returns {string[]}
  */
 export function loadJsonSet(key) {
   try {
     const raw = localStorage.getItem(key);
     const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
+    return Array.isArray(arr) ? arr.filter(v => typeof v === 'string') : [];
   } catch (_) {
     return [];
   }
 }
 
 /**
- * Persists a Set as a JSON array in localStorage.
+ * Safely persists a Set<string> to localStorage.
  * @param {string} key
  * @param {Set<string>} set
  */
@@ -31,37 +31,41 @@ export function saveSet(key, set) {
   } catch (_) {}
 }
 
+/**
+ * Shared mutable application state.
+ */
 export const state = {
+  /** @type {Array<Record<string, any>>} */
   allArticles: [],
-  availableMonths: [],
-  loadedMonths: new Set(),
-  isLoadingMoreMonths: false,
+  /** @type {'all' | 'briefing' | 'digest'} */
   currentSection: 'all',
   currentCategory: 'all',
   filterUnreadOnly: false,
   filterBookmarkedOnly: false,
+  /** @type {string | null} */
   currentId: null,
+  /** @type {string | null} */
   currentDailyDate: null,
   readIds: new Set(loadJsonSet(STORAGE_KEYS.read)),
   bookmarkIds: new Set(loadJsonSet(STORAGE_KEYS.bookmarks))
 };
 
 /**
- * Marks an article ID as read. Returns true if state changed.
+ * Marks an article ID as read and persists if newly added.
  * @param {string} id
- * @return {boolean}
+ * @returns {boolean} true if state changed
  */
 export function markAsRead(id) {
-  if (state.readIds.has(id)) return false;
+  if (!id || state.readIds.has(id)) return false;
   state.readIds.add(id);
   saveSet(STORAGE_KEYS.read, state.readIds);
   return true;
 }
 
 /**
- * Toggles bookmark state for an article ID and returns the new saved state.
+ * Toggles bookmark status for an article ID.
  * @param {string} id
- * @return {boolean}
+ * @returns {boolean} New bookmarked state
  */
 export function toggleBookmark(id) {
   if (state.bookmarkIds.has(id)) {
@@ -71,42 +75,4 @@ export function toggleBookmark(id) {
   }
   saveSet(STORAGE_KEYS.bookmarks, state.bookmarkIds);
   return state.bookmarkIds.has(id);
-}
-
-/**
- * Applies light or dark theme and updates meta theme-color.
- * @param {'light'|'dark'} theme
- */
-export function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem(STORAGE_KEYS.theme, theme);
-  localStorage.setItem('theme', theme);
-  document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀️' : '🌙';
-  const metaTheme = document.getElementById('meta-theme-color');
-  if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#0b1120' : '#ffffff');
-}
-
-/**
- * Applies reader font size ('sm' | 'md' | 'lg') and updates aria-pressed buttons.
- * @param {string} size
- */
-export function applyFontSize(size) {
-  const valid = ['sm', 'md', 'lg'].includes(size) ? size : 'md';
-  document.documentElement.setAttribute('data-font', valid);
-  localStorage.setItem(STORAGE_KEYS.font, valid);
-  document.querySelectorAll('.font-btn').forEach(btn => {
-    const isActive = btn.dataset.font === valid;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-pressed', String(isActive));
-  });
-}
-
-/**
- * Updates --header-h CSS variable from the current header height.
- */
-export function updateHeaderHeightVar() {
-  const header = document.getElementById('site-header');
-  if (header) {
-    document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
-  }
 }

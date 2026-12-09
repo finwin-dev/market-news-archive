@@ -1,111 +1,117 @@
 /**
- * @fileoverview Application entrypoint: DOM event wiring, IME/debounced search, and initialization.
- * Dependencies: ./config.js, ./state.js, ./articles.js, ./render.js
+ * @fileoverview Application entry point, navigation controllers, and event wiring.
+ * Loaded via <script type="module" src="js/main.js"></script>.
  */
 
-import { STORAGE_KEYS } from './config.js';
+import { SEARCH_DEBOUNCE_MS, STORAGE_KEYS } from './config.js';
+import { markAsRead, saveSet, state, toggleBookmark } from './state.js';
+import { fetchArticlesData, getFilteredArticles, normalizeArticle } from './data.js';
 import {
-  state,
-  saveSet,
-  toggleBookmark,
-  applyTheme,
   applyFontSize,
-  updateHeaderHeightVar
-} from './state.js';
-import {
-  mergeArticles,
-  fetchInitialArticlesData,
-  loadNextOlderMonth,
-  getFiltered
-} from './articles.js';
-import {
-  updateCounts,
+  applyTheme,
+  renderArticleView,
+  renderDailyView,
+  renderList,
+  renderPager,
+  renderSubFilters,
   renderTickerBar,
   renderTrendBar,
-  renderSubFilters,
-  renderList,
-  refreshArticleHighlight,
-  renderPager,
-  selectArticle,
-  selectDailyView
+  updateCounts,
+  updateHeaderHeightVar
 } from './render.js';
 
-let isComposingSearch = false;
-let searchDebounceTimer = null;
-
-function applySearchFilterNow() {
-  renderList();
-  renderTrendBar();
-  renderPager();
-  refreshArticleHighlight();
-}
-
-async function handleLoadOlderMonth() {
-  if (state.isLoadingMoreMonths) return;
-  state.isLoadingMoreMonths = true;
-  renderList();
-  try {
-    const loaded = await loadNextOlderMonth();
-    if (loaded) {
-      renderTickerBar();
-      updateCounts();
-      renderTrendBar();
-    }
-  } catch (_) {
-    // Allow retry on network failure
-  } finally {
-    state.isLoadingMoreMonths = false;
-    renderList();
-    renderPager();
+function scrollReaderToTop() {
+  if (window.innerWidth <= 840) {
+    document.getElementById('reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
+export function selectArticle(id, opts = { updateHash: true, scroll: true }) {
+  const article = state.allArticles.find(a => a.id === id);
+  if (!article) return;
+
+  state.currentDailyDate = null;
+  state.currentId = id;
+  if (markAsRead(id)) updateCounts();
+
+  if (opts.updateHash !== false) {
+    const nextHash = '#id=' + encodeURIComponent(id);
+    if (location.hash !== nextHash) location.hash = nextHash;
+  }
+
+  renderList();
+  renderArticleView(article);
+  renderPager();
+
+  if (opts.scroll !== false) scrollReaderToTop();
+}
+
+export function selectDailyView(dateStr, opts = { updateHash: true, scroll: true }) {
+  const dayArticles = state.allArticles
+    .filter(a => a.date === dateStr)
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  if (!dayArticles.length) return;
+
+  state.currentDailyDate = dateStr;
+  state.currentId = null;
+  let readChanged = false;
+  dayArticles.forEach(a => {
+    if (markAsRead(a.id)) readChanged = true;
+  });
+  if (readChanged) updateCounts();
+
+  if (opts.updateHash !== false) {
+    const nextHash = '#daily=' + encodeURIComponent(dateStr);
+    if (location.hash !== nextHash) location.hash = nextHash;
+  }
+
+  renderList();
+  renderPager();
+  renderDailyView(dateStr, dayArticles);
+
+  if (opts.scroll !== false) scrollReaderToTop();
+}
+
 function bindEvents() {
-  const searchInput = document.getElementById('search');
-  searchInput.addEventListener('compositionstart', () => {
-    isComposingSearch = true;
-  });
-  searchInput.addEventListener('compositionend', () => {
-    isComposingSearch = false;
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(applySearchFilterNow, 180);
-  });
-  searchInput.addEventListener('input', () => {
-    if (isComposingSearch) return;
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(applySearchFilterNow, 180);
+  let searchTimer = null;
+  document.getElementById('search').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      renderList();
+      renderTrendBar();
+      if (state.currentDailyDate) {
+        selectDailyView(state.currentDailyDate, { updateHash: false, scroll: false });
+      } else if (state.currentId) {
+        selectArticle(state.currentId, { updateHash: false, scroll: false });
+      }
+    }, SEARCH_DEBOUNCE_MS);
   });
 
   document.getElementById('ticker-bar').addEventListener('click', e => {
     const chip = e.target.closest('.ticker-chip');
-    if (chip && chip.dataset.articleId) {
-      selectArticle(chip.dataset.articleId);
-    }
+    if (chip && chip.dataset.articleId) selectArticle(chip.dataset.articleId);
   });
 
   document.getElementById('trend-bar').addEventListener('click', e => {
     const chip = e.target.closest('.trend-chip');
     if (!chip || !chip.dataset.tag) return;
-    const isSame = searchInput.value.trim().toLowerCase() === chip.dataset.tag.toLowerCase();
-    searchInput.value = isSame ? '' : chip.dataset.tag;
-    clearTimeout(searchDebounceTimer);
-    applySearchFilterNow();
+    const searchEl = document.getElementById('search');
+    const isSame = searchEl.value.trim().toLowerCase() === chip.dataset.tag.toLowerCase();
+    searchEl.value = isSame ? '' : chip.dataset.tag;
+    searchEl.dispatchEvent(new Event('input'));
   });
 
   document.getElementById('article-list').addEventListener('click', e => {
-    if (e.target.closest('.load-more-months-btn')) {
-      handleLoadOlderMonth();
-      return;
-    }
     const dailyBtn = e.target.closest('.daily-view-btn');
     if (dailyBtn && dailyBtn.dataset.daily) {
       selectDailyView(dailyBtn.dataset.daily);
       return;
     }
     const btn = e.target.closest('.article-item');
-    if (btn && btn.dataset.id) {
-      selectArticle(btn.dataset.id);
-    }
+    if (btn && btn.dataset.id) selectArticle(btn.dataset.id);
   });
 
   document.getElementById('article-body').addEventListener('click', e => {
@@ -114,7 +120,6 @@ function bindEvents() {
       const saved = toggleBookmark(bmBtn.dataset.bookmarkId);
       updateCounts();
       renderList();
-      renderPager();
       bmBtn.classList.toggle('saved', saved);
       bmBtn.textContent = saved ? '★ 保存済み' : '☆ 保存する';
       return;
@@ -122,17 +127,15 @@ function bindEvents() {
 
     const tagBtn = e.target.closest('.tag-btn');
     if (tagBtn && tagBtn.dataset.tag) {
-      searchInput.value = tagBtn.dataset.tag;
-      clearTimeout(searchDebounceTimer);
-      applySearchFilterNow();
+      const searchEl = document.getElementById('search');
+      searchEl.value = tagBtn.dataset.tag;
+      searchEl.dispatchEvent(new Event('input'));
     }
   });
 
   document.getElementById('article-pager').addEventListener('click', e => {
     const btn = e.target.closest('.pager-btn');
-    if (btn && btn.dataset.id) {
-      selectArticle(btn.dataset.id);
-    }
+    if (btn && btn.dataset.id) selectArticle(btn.dataset.id);
   });
 
   document.querySelectorAll('.section-tab').forEach(tab => {
@@ -148,11 +151,9 @@ function bindEvents() {
       renderSubFilters();
       renderList();
 
-      const filtered = getFiltered();
+      const filtered = getFilteredArticles(state, document.getElementById('search').value);
       if (filtered.length && !filtered.some(a => a.id === state.currentId)) {
         selectArticle(filtered[0].id, { updateHash: true, scroll: false });
-      } else {
-        renderPager();
       }
     });
   });
@@ -184,11 +185,11 @@ function bindEvents() {
   });
 
   document.getElementById('mark-all-read').addEventListener('click', () => {
-    getFiltered().forEach(a => state.readIds.add(a.id));
+    const filtered = getFilteredArticles(state, document.getElementById('search').value);
+    filtered.forEach(a => state.readIds.add(a.id));
     saveSet(STORAGE_KEYS.read, state.readIds);
     updateCounts();
     renderList();
-    renderPager();
   });
 
   document.querySelectorAll('.font-btn').forEach(btn => {
@@ -211,12 +212,6 @@ function bindEvents() {
     }
   });
 
-  if (typeof ResizeObserver === 'function') {
-    const headerEl = document.getElementById('site-header');
-    if (headerEl) {
-      new ResizeObserver(updateHeaderHeightVar).observe(headerEl);
-    }
-  }
   window.addEventListener('resize', updateHeaderHeightVar);
 }
 
@@ -228,8 +223,9 @@ async function init() {
   bindEvents();
 
   try {
-    const raw = await fetchInitialArticlesData();
-    mergeArticles(raw);
+    const raw = await fetchArticlesData();
+    state.allArticles = (Array.isArray(raw) ? raw : []).map(normalizeArticle);
+    state.allArticles.sort((a, b) => b.title.localeCompare(a.title));
 
     renderTickerBar();
     updateCounts();
