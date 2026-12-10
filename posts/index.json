@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "updatedAt": "2026-12-10 14:54",
-  "totalArticles": 42,
+  "updatedAt": "2026-12-10 15:09",
+  "totalArticles": 41,
   "months": [
     {
       "month": "2026-12",
-      "count": 41,
+      "count": 40,
       "file": "posts/2026-12.json"
     },
     {
