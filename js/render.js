@@ -1,23 +1,225 @@
 /**
- * @fileoverview DOM rendering for ticker bar, trend tags, filters, sidebar list, reader, TOC, and pager.
- * Dependencies: ./config.js, ./state.js, ./sanitize.js, ./articles.js
+ * @fileoverview DOM rendering helpers for the Market News Archive UI.
+ * All untrusted article HTML is inserted via sanitizeToFragment() (never raw innerHTML).
+ * Depends on config.js, state.js, sanitize.js, and data.js.
  */
 
-import { SUB_FILTERS } from './config.js';
-import { state, markAsRead, updateHeaderHeightVar } from './state.js';
-import { escapeHtml, sanitizeHtml } from './sanitize.js';
+import { MAX_HIGHLIGHT_MARKS, STORAGE_KEYS, SUB_FILTERS } from './config.js';
+import { state } from './state.js';
+import { escapeHtml, sanitizeToFragment } from './sanitize.js';
 import {
-  formatDisplayTitle,
-  extractTimeSortKey,
-  getFiltered,
   extractLatestMarketTickers,
-  detectTickerDirection
-} from './articles.js';
+  formatDisplayTitle,
+  getFilteredArticles,
+  validateMarketRegimeDaily
+} from './data.js';
 
-export function getBadgeClass(a) {
-  if (a.section === 'digest') return 'cat-badge cat-digest';
-  if (a.category === '速報') return 'cat-badge cat-alert';
+function isSelectedTag(tag) {
+  return Boolean(state.selectedTag && tag && state.selectedTag.toLowerCase() === String(tag).toLowerCase());
+}
+
+function formatRegimeMetricValue(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string' || typeof val === 'number') return String(val).trim();
+  if (Array.isArray(val)) {
+    return val
+      .map(item => {
+        if (typeof item === 'string' || typeof item === 'number') return String(item).trim();
+        if (item && typeof item === 'object') {
+          const sym = item.symbol || item.asset || item.label || item.name || '';
+          const v = item.rate ?? item.value ?? item.text ?? '';
+          return sym && v !== '' ? `${sym}: ${v}` : String(v || sym).trim();
+        }
+        return '';
+      })
+      .filter(Boolean)
+      .join(' / ');
+  }
+  if (typeof val === 'object') {
+    if (val.value !== undefined || val.text !== undefined) {
+      const main = val.value ?? val.text;
+      const status = val.status || val.signal || '';
+      return status ? `${main} (${status})` : String(main);
+    }
+    return Object.entries(val)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .slice(0, 4)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(' / ');
+  }
+  return '';
+}
+
+export function updateHeaderHeightVar() {
+  const header = document.getElementById('site-header');
+  if (header) {
+    document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
+  }
+}
+
+export function applyTheme(theme) {
+  const valid = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', valid);
+  try {
+    localStorage.setItem(STORAGE_KEYS.theme, valid);
+    localStorage.setItem('theme', valid);
+  } catch (_) {}
+  const toggleBtn = document.getElementById('theme-toggle');
+  if (toggleBtn) toggleBtn.textContent = valid === 'dark' ? '☀️' : '🌙';
+  const metaTheme = document.getElementById('meta-theme-color');
+  if (metaTheme) metaTheme.setAttribute('content', valid === 'dark' ? '#0b1120' : '#ffffff');
+}
+
+export function applyFontSize(size) {
+  const valid = ['sm', 'md', 'lg'].includes(size) ? size : 'md';
+  document.documentElement.setAttribute('data-font', valid);
+  try {
+    localStorage.setItem(STORAGE_KEYS.font, valid);
+  } catch (_) {}
+  document.querySelectorAll('.font-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.font === valid);
+  });
+}
+
+export function getBadgeClass(article) {
+  if (article.section === 'digest') return 'cat-badge cat-digest';
+  if (article.category === '速報') return 'cat-badge cat-alert';
   return 'cat-badge';
+}
+
+export function renderTickerBar() {
+  const bar = document.getElementById('ticker-bar');
+  if (!bar) return;
+  const tickers = extractLatestMarketTickers(state.allArticles);
+  if (!tickers.length) {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  bar.innerHTML = tickers.map(t => {
+    let dirClass = '';
+    if (/[+＋]/.test(t.chg)) dirClass = 'up';
+    else if (/[-−▲▼]/.test(t.chg)) dirClass = 'down';
+    const chgHtml = t.chg ? `<span class="ticker-chg ${dirClass}">${escapeHtml(t.chg)}</span>` : '';
+    return `
+      <button type="button" class="ticker-chip" data-article-id="${escapeHtml(t.articleId)}" title="出典ブリーフィングを開く">
+        <span class="ticker-label">${escapeHtml(t.label)}</span>
+        <span class="ticker-val">${escapeHtml(t.val)}</span>
+        ${chgHtml}
+      </button>
+    `;
+  }).join('');
+  updateHeaderHeightVar();
+}
+
+/**
+ * Renders the optional daily market regime banner (#regime-banner).
+ * Remains hidden when data is null or invalid (Fail-Soft).
+ * @param {Record<string, any> | null} data
+ */
+export function renderRegimeBlock(data) {
+  const banner = document.getElementById('regime-banner');
+  if (!banner) return;
+
+  const valid = validateMarketRegimeDaily(data);
+  if (!valid) {
+    banner.hidden = true;
+    banner.textContent = '';
+    updateHeaderHeightVar();
+    return;
+  }
+
+  const regimeText = String(valid.regime ?? valid.regimeTag ?? '').trim();
+  const dateText = String(valid.date ?? valid.updatedAt ?? '').trim();
+  const summaryText = String(valid.summary ?? valid.note ?? '').trim();
+
+  const items = [];
+  const cbText = formatRegimeMetricValue(valid.coinbasePremium);
+  if (cbText) items.push({ label: 'Coinbase Premium', value: cbText });
+
+  const skewText = formatRegimeMetricValue(valid.deribit25dSkew ?? valid.skew25d);
+  if (skewText) items.push({ label: 'Deribit 25d Skew', value: skewText });
+
+  const frText = formatRegimeMetricValue(valid.fundingRates ?? valid.majorFr ?? valid.fr);
+  if (frText) items.push({ label: '主要FR', value: frText });
+
+  if (Array.isArray(valid.metrics)) {
+    for (const m of valid.metrics.slice(0, 6)) {
+      if (!m || typeof m !== 'object') continue;
+      const lbl = String(m.label || m.name || '').trim();
+      const val = formatRegimeMetricValue(m.value ?? m.text ?? '');
+      if (lbl && val) items.push({ label: lbl, value: val });
+    }
+  }
+
+  if (!regimeText && !items.length) {
+    banner.hidden = true;
+    banner.textContent = '';
+    updateHeaderHeightVar();
+    return;
+  }
+
+  const regimeKey = regimeText.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+  const regimeBadgeHtml = regimeText
+    ? `<span class="regime-pill" data-regime="${escapeHtml(regimeKey)}">${escapeHtml(regimeText)}</span>`
+    : '';
+  const dateHtml = dateText
+    ? `<span class="regime-date">${escapeHtml(dateText)}</span>`
+    : '';
+  const itemsHtml = items
+    .map(
+      item =>
+        `<span class="regime-metric"><span class="regime-metric-label">${escapeHtml(item.label)}</span><strong class="regime-metric-val">${escapeHtml(item.value)}</strong></span>`
+    )
+    .join('');
+  const summaryHtml = summaryText
+    ? `<span class="regime-summary">${escapeHtml(summaryText)}</span>`
+    : '';
+
+  banner.innerHTML = `
+    <div class="regime-banner-inner">
+      <span class="regime-title">日次相場レジーム</span>
+      ${regimeBadgeHtml}
+      ${dateHtml}
+      ${itemsHtml}
+      ${summaryHtml}
+    </div>
+  `;
+  banner.hidden = false;
+  updateHeaderHeightVar();
+}
+
+export function renderTrendBar() {
+  const bar = document.getElementById('trend-bar');
+  if (!bar) return;
+  const freq = Object.create(null);
+  state.allArticles.slice(0, 30).forEach(a => {
+    a.tags.forEach(t => {
+      if (t === '速報') return;
+      freq[t] = (freq[t] || 0) + 1;
+    });
+  });
+  const topTags = Object.entries(freq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([tag]) => tag);
+
+  if (!topTags.length && !state.selectedTag) {
+    bar.hidden = true;
+    return;
+  }
+
+  bar.hidden = false;
+  const chipsHtml = topTags.map(tag => {
+    const activeClass = isSelectedTag(tag) ? 'active' : '';
+    return `<button type="button" class="trend-chip ${activeClass}" data-tag="${escapeHtml(tag)}" aria-pressed="${activeClass ? 'true' : 'false'}">#${escapeHtml(tag)}</button>`;
+  }).join('');
+  const clearHtml = state.selectedTag
+    ? `<button type="button" class="trend-clear-btn" data-clear-tag="1" title="タグ絞り込みを解除">✕ #${escapeHtml(state.selectedTag)} 解除</button>`
+    : '';
+
+  bar.innerHTML = `<span class="trend-label">注目タグ:</span>${chipsHtml}${clearHtml}`;
+  updateHeaderHeightVar();
 }
 
 export function updateCounts() {
@@ -33,90 +235,25 @@ export function updateCounts() {
   document.getElementById('bookmark-count').textContent = bmCount;
 }
 
-export function renderTickerBar() {
-  const bar = document.getElementById('ticker-bar');
-  const tickers = extractLatestMarketTickers();
-  if (!tickers.length) {
-    bar.hidden = true;
-    return;
-  }
-  bar.hidden = false;
-  bar.innerHTML = tickers
-    .map(t => {
-      const dirClass = detectTickerDirection(t.chg);
-      const chgHtml = t.chg ? `<span class="ticker-chg ${dirClass}">${escapeHtml(t.chg)}</span>` : '';
-      return `
-        <button type="button" class="ticker-chip" data-article-id="${escapeHtml(t.articleId)}" title="出典ブリーフィングを開く">
-          <span class="ticker-label">${escapeHtml(t.label)}</span>
-          <span class="ticker-val">${escapeHtml(t.val)}</span>
-          ${chgHtml}
-        </button>
-      `;
-    })
-    .join('');
-  updateHeaderHeightVar();
-}
-
-export function renderTrendBar() {
-  const bar = document.getElementById('trend-bar');
-  const freq = {};
-  state.allArticles.slice(0, 30).forEach(a => {
-    a.tags.forEach(t => {
-      if (t === '速報') return;
-      freq[t] = (freq[t] || 0) + 1;
-    });
-  });
-  const topTags = Object.entries(freq)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10)
-    .map(([tag]) => tag);
-
-  if (!topTags.length) {
-    bar.hidden = true;
-    return;
-  }
-
-  const activeQuery = document.getElementById('search').value.trim().toLowerCase();
-  bar.hidden = false;
-  bar.innerHTML =
-    '<span class="trend-label">注目タグ:</span>' +
-    topTags
-      .map(tag => {
-        const isActive = activeQuery === tag.toLowerCase() ? 'active' : '';
-        return `<button type="button" class="trend-chip ${isActive}" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`;
-      })
-      .join('');
-  updateHeaderHeightVar();
-}
-
 export function renderSubFilters() {
   const container = document.getElementById('sub-filters');
   const defs = SUB_FILTERS[state.currentSection] || [];
-  container.innerHTML = defs
-    .map(d => {
-      const activeClass = state.currentCategory === d.cat ? 'active' : '';
-      const digestClass = d.digest ? 'digest-pill' : '';
-      return `<button type="button" class="filter-btn ${digestClass} ${activeClass}" data-cat="${escapeHtml(d.cat)}">${escapeHtml(d.label)}</button>`;
-    })
-    .join('');
+  container.innerHTML = defs.map(d => {
+    const activeClass = state.currentCategory === d.cat ? 'active' : '';
+    const digestClass = d.digest ? 'digest-pill' : '';
+    return `<button type="button" class="filter-btn ${digestClass} ${activeClass}" data-cat="${escapeHtml(d.cat)}">${escapeHtml(d.label)}</button>`;
+  }).join('');
   updateHeaderHeightVar();
 }
 
 export function renderList() {
-  const items = getFiltered();
+  const query = document.getElementById('search').value;
+  const items = getFilteredArticles(state, query);
   document.getElementById('count').textContent = items.length;
   const container = document.getElementById('article-list');
-  const nextMonth = state.availableMonths.find(m => !state.loadedMonths.has(m.month));
-  const loadMoreHtml = nextMonth
-    ? `<button type="button" class="load-more-months-btn" ${state.isLoadingMoreMonths ? 'disabled' : ''}>${
-        state.isLoadingMoreMonths
-          ? '読み込み中...'
-          : `過去の月を読み込む（${escapeHtml(nextMonth.month)}${nextMonth.count != null ? `・${nextMonth.count}件` : ''}）`
-      }</button>`
-    : '';
 
   if (!items.length) {
-    container.innerHTML = '<p class="empty-msg">該当する記事がありません。</p>' + loadMoreHtml;
+    container.innerHTML = '<p class="empty-msg">該当する記事がありません。</p>';
     return;
   }
 
@@ -142,7 +279,11 @@ export function renderList() {
     if (a.section === 'digest') classes.push('is-digest');
     if (a.category === '速報') classes.push('is-alert');
 
-    const summaryHtml = a.summary ? `<div class="item-summary">${escapeHtml(a.summary)}</div>` : '';
+    const previewText = a.summary || (Array.isArray(a.headlines) && a.headlines[0]) || '';
+    const summaryHtml = previewText ? `<div class="item-summary">${escapeHtml(previewText)}</div>` : '';
+    const regimeHtml = a.regimeTag
+      ? `<span class="regime-mini-badge">${escapeHtml(a.regimeTag)}</span>`
+      : '';
     const tagsHtml = a.tags.length
       ? `<div class="item-tags">${a.tags.slice(0, 4).map(t => `<span class="tag-chip">#${escapeHtml(t)}</span>`).join('')}</div>`
       : '';
@@ -157,113 +298,15 @@ export function renderList() {
         ${summaryHtml}
         <div class="item-meta">
           <span class="${getBadgeClass(a)}">${escapeHtml(a.category)}</span>
+          ${regimeHtml}
           <span>${escapeHtml(a.updated || '')}</span>
-          <span>約${a.readMin}分</span>
+          <span>約${Number(a.readMin) || 1}分</span>
         </div>
         ${tagsHtml}
       </button>
     `;
   }
-  container.innerHTML = html + loadMoreHtml;
-}
-
-export function highlightSearchTerms(rootEl, query) {
-  const badge = document.getElementById('search-hit-badge');
-  const q = (query || '').trim();
-  if (!q) {
-    badge.hidden = true;
-    return;
-  }
-
-  const escapedRe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(escapedRe, 'gi');
-  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
-  const textNodes = [];
-  let n;
-  while ((n = walker.nextNode())) {
-    if (!n.parentElement || n.parentElement.closest('script, style, .article-meta-bar, .article-tags-bar')) continue;
-    if (re.test(n.nodeValue)) {
-      textNodes.push(n);
-    }
-    re.lastIndex = 0;
-  }
-
-  let hitCount = 0;
-  for (const textNode of textNodes) {
-    const text = textNode.nodeValue;
-    const frag = document.createDocumentFragment();
-    let lastIdx = 0;
-    let m;
-    re.lastIndex = 0;
-    while ((m = re.exec(text)) !== null) {
-      if (m.index > lastIdx) {
-        frag.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
-      }
-      const mark = document.createElement('mark');
-      mark.className = 'search-hl';
-      mark.textContent = m[0];
-      frag.appendChild(mark);
-      hitCount++;
-      lastIdx = m.index + m[0].length;
-    }
-    if (lastIdx < text.length) {
-      frag.appendChild(document.createTextNode(text.slice(lastIdx)));
-    }
-    textNode.parentNode.replaceChild(frag, textNode);
-  }
-
-  if (hitCount > 0) {
-    badge.textContent = `本文 ${hitCount}件`;
-    badge.hidden = false;
-  } else {
-    badge.hidden = true;
-  }
-}
-
-export function refreshArticleHighlight() {
-  const bodyEl = document.getElementById('article-body');
-  if (!bodyEl) return;
-  bodyEl.querySelectorAll('mark.search-hl').forEach(mark => {
-    mark.replaceWith(document.createTextNode(mark.textContent || ''));
-  });
-  bodyEl.normalize();
-  highlightSearchTerms(bodyEl, document.getElementById('search').value);
-}
-
-export function buildToc(articleEl) {
-  const headings = Array.from(articleEl.querySelectorAll('h2'));
-  if (headings.length < 3) return;
-
-  const toc = document.createElement('nav');
-  toc.className = 'article-toc';
-  toc.setAttribute('aria-label', '記事内の目次');
-
-  const title = document.createElement('div');
-  title.className = 'article-toc-title';
-  title.textContent = 'このページの目次';
-  toc.appendChild(title);
-
-  const ul = document.createElement('ul');
-  headings.forEach((h, idx) => {
-    const id = `sec-${idx + 1}`;
-    h.id = id;
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.href = `#${id}`;
-    a.textContent = h.textContent;
-    a.addEventListener('click', e => {
-      e.preventDefault();
-      h.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    li.appendChild(a);
-    ul.appendChild(li);
-  });
-  toc.appendChild(ul);
-
-  const insertAfter = articleEl.querySelector('.article-tags-bar') || articleEl.querySelector('.article-meta-bar');
-  if (insertAfter && insertAfter.nextSibling) {
-    articleEl.insertBefore(toc, insertAfter.nextSibling);
-  }
+  container.innerHTML = html;
 }
 
 export function renderPager() {
@@ -272,7 +315,7 @@ export function renderPager() {
     pager.hidden = true;
     return;
   }
-  const list = getFiltered();
+  const list = getFilteredArticles(state, document.getElementById('search').value);
   const idx = list.findIndex(a => a.id === state.currentId);
   if (idx === -1 || list.length <= 1) {
     pager.hidden = true;
@@ -299,26 +342,188 @@ export function renderPager() {
   `;
 }
 
-export function selectArticle(id, opts = { updateHash: true, scroll: true }) {
-  const article = state.allArticles.find(a => a.id === id);
-  if (!article) return;
-
-  state.currentDailyDate = null;
-  state.currentId = id;
-  if (markAsRead(id)) updateCounts();
-
-  if (opts.updateHash !== false) {
-    const nextHash = '#id=' + encodeURIComponent(id);
-    if (location.hash !== nextHash) location.hash = nextHash;
+/**
+ * Safely highlights search matches in text nodes with an upper bound to prevent UI freeze.
+ * @param {HTMLElement} rootEl
+ * @param {string} query
+ */
+export function highlightSearchTerms(rootEl, query) {
+  const badge = document.getElementById('search-hit-badge');
+  const q = (query || '').trim();
+  if (!q) {
+    if (badge) badge.hidden = true;
+    return;
   }
 
-  renderList();
+  const escapedRe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(escapedRe, 'gi');
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (!n.parentElement || n.parentElement.closest('script, style, .article-meta-bar, .article-tags-bar')) continue;
+    if (re.test(n.nodeValue)) {
+      textNodes.push(n);
+    }
+    re.lastIndex = 0;
+  }
 
+  let hitCount = 0;
+  for (const textNode of textNodes) {
+    if (hitCount >= MAX_HIGHLIGHT_MARKS) break;
+    const text = textNode.nodeValue;
+    const frag = document.createDocumentFragment();
+    let lastIdx = 0;
+    let m;
+    re.lastIndex = 0;
+    while ((m = re.exec(text)) !== null && hitCount < MAX_HIGHLIGHT_MARKS) {
+      if (m.index > lastIdx) {
+        frag.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+      }
+      const mark = document.createElement('mark');
+      mark.className = 'search-hl';
+      mark.textContent = m[0];
+      frag.appendChild(mark);
+      hitCount++;
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < text.length) {
+      frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+    }
+    textNode.parentNode.replaceChild(frag, textNode);
+  }
+
+  if (badge) {
+    if (hitCount > 0) {
+      badge.textContent = hitCount >= MAX_HIGHLIGHT_MARKS ? `本文 ${hitCount}件+` : `本文 ${hitCount}件`;
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+}
+
+/**
+ * Builds a native <details class="article-toc"><summary> collapsible table of contents
+ * when the article contains 2 or more h2 headings (collapsed by default on <= 840px viewports).
+ * @param {HTMLElement} articleEl
+ * @param {Document} [doc=document]
+ */
+export function buildToc(articleEl, doc = document) {
+  const headings = Array.from(articleEl.querySelectorAll('h2'));
+  if (headings.length < 2) return null;
+
+  const toc = doc.createElement('details');
+  toc.className = 'article-toc';
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 840;
+  if (!isMobile) {
+    toc.open = true;
+  }
+
+  const summary = doc.createElement('summary');
+  summary.className = 'article-toc-title';
+  summary.textContent = `このページの目次（${headings.length}）`;
+  toc.appendChild(summary);
+
+  const nav = doc.createElement('nav');
+  nav.setAttribute('aria-label', '記事内の目次');
+
+  const ul = doc.createElement('ul');
+  headings.forEach((h, idx) => {
+    const id = `sec-${idx + 1}`;
+    h.id = id;
+    const li = doc.createElement('li');
+    const a = doc.createElement('a');
+    a.href = `#${id}`;
+    a.textContent = h.textContent;
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      if (typeof h.scrollIntoView === 'function') {
+        h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+  nav.appendChild(ul);
+  toc.appendChild(nav);
+
+  const insertAfter =
+    articleEl.querySelector('.article-brief-card') ||
+    articleEl.querySelector('.article-tags-bar') ||
+    articleEl.querySelector('.article-meta-bar');
+  if (insertAfter && insertAfter.nextSibling) {
+    articleEl.insertBefore(toc, insertAfter.nextSibling);
+  } else {
+    articleEl.appendChild(toc);
+  }
+  return toc;
+}
+
+/**
+ * Builds escapeHtml-escaped opening template card HTML for structured article metadata.
+ * Returns empty string when all metadata fields are empty (backward compatibility).
+ * @param {Record<string, any>} article
+ * @returns {string}
+ */
+export function buildArticleBriefCardHtml(article) {
+  const regimeTag = String(article?.regimeTag || '').trim();
+  const headlines = Array.isArray(article?.headlines) ? article.headlines.filter(Boolean).slice(0, 3) : [];
+  const watchAssets = Array.isArray(article?.watchAssets) ? article.watchAssets.filter(Boolean) : [];
+  const upcomingEvents = Array.isArray(article?.upcomingEvents) ? article.upcomingEvents.filter(Boolean) : [];
+
+  if (!regimeTag && !headlines.length && !watchAssets.length && !upcomingEvents.length) {
+    return '';
+  }
+
+  const regimeKey = regimeTag.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+  const headerHtml = regimeTag
+    ? `<div class="brief-card-header"><span class="regime-pill" data-regime="${escapeHtml(regimeKey)}">${escapeHtml(regimeTag)}</span><span class="brief-card-label">要点・注目ポイント</span></div>`
+    : '<div class="brief-card-header"><span class="brief-card-label">要点・注目ポイント</span></div>';
+
+  const headlinesHtml = headlines.length
+    ? `<ul class="brief-headlines">${headlines.map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul>`
+    : '';
+
+  const assetsHtml = watchAssets.length
+    ? `
+      <div class="brief-meta-group">
+        <span class="brief-meta-label">注目アセット</span>
+        <div class="brief-asset-chips">
+          ${watchAssets.map(w => `<button type="button" class="tag-chip tag-btn ${isSelectedTag(w) ? 'active' : ''}" data-tag="${escapeHtml(w)}">${escapeHtml(w)}</button>`).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  const eventsHtml = upcomingEvents.length
+    ? `
+      <div class="brief-meta-group">
+        <span class="brief-meta-label">直近イベント予定 (JST)</span>
+        <ul class="brief-events">${upcomingEvents.map(ev => `<li>${escapeHtml(ev)}</li>`).join('')}</ul>
+      </div>
+    `
+    : '';
+
+  const metaGridHtml = assetsHtml || eventsHtml
+    ? `<div class="brief-meta-grid">${assetsHtml}${eventsHtml}</div>`
+    : '';
+
+  return `<section class="article-brief-card" aria-label="記事要点">${headerHtml}${headlinesHtml}${metaGridHtml}</section>`;
+}
+
+/**
+ * Renders a single article view, appending sanitized DOM nodes directly (no double-parse).
+ * @param {Record<string, any>} article
+ */
+export function renderArticleView(article) {
   const sectionLabel = article.section === 'digest' ? 'クリプト見解ダイジェスト' : 'マーケットブリーフィング';
   const isSaved = state.bookmarkIds.has(article.id);
+  const isRead = state.readIds.has(article.id);
   const tagsBarHtml = article.tags.length
-    ? `<div class="article-tags-bar">${article.tags.map(t => `<button type="button" class="tag-chip tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>`
+    ? `<div class="article-tags-bar">${article.tags.map(t => `<button type="button" class="tag-chip tag-btn ${isSelectedTag(t) ? 'active' : ''}" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>`
     : '';
+  const briefCardHtml = buildArticleBriefCardHtml(article);
 
   const bodyEl = document.getElementById('article-body');
   bodyEl.innerHTML = `
@@ -327,77 +532,43 @@ export function selectArticle(id, opts = { updateHash: true, scroll: true }) {
         <span class="${getBadgeClass(article)}">${escapeHtml(article.category)}</span>
         <span>${escapeHtml(sectionLabel)}</span>
         <span>更新: ${escapeHtml(article.updated || '')}</span>
-        <span>読了目安: 約${article.readMin}分</span>
+        <span>読了目安: 約${Number(article.readMin) || 1}分</span>
       </div>
-      <button type="button" class="bookmark-toggle-btn ${isSaved ? 'saved' : ''}" data-bookmark-id="${escapeHtml(article.id)}">
-        ${isSaved ? '★ 保存済み' : '☆ 保存する'}
-      </button>
+      <div class="meta-actions">
+        <button type="button" class="read-toggle-btn ${isRead ? 'is-read' : ''}" data-read-id="${escapeHtml(article.id)}" aria-pressed="${isRead ? 'true' : 'false'}">
+          ${isRead ? '✓ 既読（未読に戻す）' : '○ 未読（既読にする）'}
+        </button>
+        <button type="button" class="bookmark-toggle-btn ${isSaved ? 'saved' : ''}" data-bookmark-id="${escapeHtml(article.id)}" aria-pressed="${isSaved ? 'true' : 'false'}">
+          ${isSaved ? '★ 保存済み' : '☆ 保存する'}
+        </button>
+      </div>
     </div>
     ${tagsBarHtml}
-    ${sanitizeHtml(article.html)}
+    ${briefCardHtml}
   `;
 
+  if (article.html) {
+    bodyEl.appendChild(sanitizeToFragment(article.html));
+  } else {
+    const emptyP = document.createElement('p');
+    emptyP.className = 'empty-msg';
+    emptyP.textContent = '本文データを読み込めませんでした。';
+    bodyEl.appendChild(emptyP);
+  }
   buildToc(bodyEl);
   highlightSearchTerms(bodyEl, document.getElementById('search').value);
-  renderPager();
-
-  if (opts.scroll !== false) {
-    if (window.innerWidth <= 840) {
-      document.getElementById('reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }
 }
 
-export function selectDailyView(dateStr, opts = { updateHash: true, scroll: true }) {
-  const filteredDay = getFiltered().filter(a => a.date === dateStr);
-  const sourceList = filteredDay.length
-    ? filteredDay
-    : (opts.updateHash === false ? state.allArticles.filter(a => a.date === dateStr) : []);
-
-  const dayArticles = sourceList.slice().sort((a, b) => {
-    const tDiff = extractTimeSortKey(a.title).localeCompare(extractTimeSortKey(b.title));
-    return tDiff !== 0 ? tDiff : a.title.localeCompare(b.title);
-  });
-
-  if (!dayArticles.length) return;
-
-  state.currentDailyDate = dateStr;
-  state.currentId = null;
-  let readChanged = false;
-  dayArticles.forEach(a => {
-    if (markAsRead(a.id)) readChanged = true;
-  });
-  if (readChanged) updateCounts();
-
-  if (opts.updateHash !== false) {
-    const nextHash = '#daily=' + encodeURIComponent(dateStr);
-    if (location.hash !== nextHash) location.hash = nextHash;
-  }
-
-  renderList();
-  renderPager();
-
-  const totalMin = dayArticles.reduce((sum, a) => sum + a.readMin, 0);
-  const tocItems = dayArticles
-    .map((a, idx) => `<li><a href="#day-item-${idx + 1}">${escapeHtml(formatDisplayTitle(a.title))}（${escapeHtml(a.category)}）</a></li>`)
-    .join('');
-
-  const sectionsHtml = dayArticles
-    .map((a, idx) => `
-      <section class="daily-section-card" id="day-item-${idx + 1}">
-        <div class="article-meta-bar">
-          <div class="meta-left">
-            <span class="${getBadgeClass(a)}">${escapeHtml(a.category)}</span>
-            <span>${escapeHtml(formatDisplayTitle(a.title))}</span>
-            <span>更新: ${escapeHtml(a.updated || '')}</span>
-          </div>
-        </div>
-        ${sanitizeHtml(a.html)}
-      </section>
-    `)
-    .join('');
+/**
+ * Renders the daily timeline view for a given YYYY-MM-DD date.
+ * @param {string} dateStr
+ * @param {Array<Record<string, any>>} dayArticles
+ */
+export function renderDailyView(dateStr, dayArticles) {
+  const totalMin = dayArticles.reduce((sum, a) => sum + (Number(a.readMin) || 1), 0);
+  const tocItems = dayArticles.map((a, idx) =>
+    `<li><a href="#day-item-${idx + 1}">${escapeHtml(formatDisplayTitle(a.title))}（${escapeHtml(a.category)}）</a></li>`
+  ).join('');
 
   const bodyEl = document.getElementById('article-body');
   bodyEl.innerHTML = `
@@ -411,8 +582,24 @@ export function selectDailyView(dateStr, opts = { updateHash: true, scroll: true
       <div class="article-toc-title">${escapeHtml(dateStr)} のタイムライン</div>
       <ul>${tocItems}</ul>
     </nav>
-    ${sectionsHtml}
   `;
+
+  dayArticles.forEach((a, idx) => {
+    const sectionEl = document.createElement('section');
+    sectionEl.className = 'daily-section-card';
+    sectionEl.id = `day-item-${idx + 1}`;
+    sectionEl.innerHTML = `
+      <div class="article-meta-bar">
+        <div class="meta-left">
+          <span class="${getBadgeClass(a)}">${escapeHtml(a.category)}</span>
+          <span>${escapeHtml(formatDisplayTitle(a.title))}</span>
+          <span>更新: ${escapeHtml(a.updated || '')}</span>
+        </div>
+      </div>
+    `;
+    sectionEl.appendChild(sanitizeToFragment(a.html));
+    bodyEl.appendChild(sectionEl);
+  });
 
   bodyEl.querySelectorAll('.article-toc a').forEach(a => {
     a.addEventListener('click', e => {
@@ -423,12 +610,4 @@ export function selectDailyView(dateStr, opts = { updateHash: true, scroll: true
   });
 
   highlightSearchTerms(bodyEl, document.getElementById('search').value);
-
-  if (opts.scroll !== false) {
-    if (window.innerWidth <= 840) {
-      document.getElementById('reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }
 }

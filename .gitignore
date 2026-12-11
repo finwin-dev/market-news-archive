@@ -1,5 +1,12 @@
+# GAS scripts & local backups (never publish to GitHub Pages)
 gas-sync/
 _backup_*/
-*.gdoc
+*.gs
+*.zip
+
+# OS / editor artifacts
 .DS_Store
 Thumbs.db
+*.swp
+.env
+.env.*
