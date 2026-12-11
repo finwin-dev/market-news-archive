@@ -1,139 +1,234 @@
 /**
- * @fileoverview Application entrypoint: DOM event wiring, IME/debounced search, and initialization.
- * Dependencies: ./config.js, ./state.js, ./articles.js, ./render.js
+ * @fileoverview Application entry point, navigation controllers, and event wiring.
+ * Loaded via <script type="module" src="js/main.js"></script>.
  */
 
-import { STORAGE_KEYS } from './config.js';
+import { SEARCH_DEBOUNCE_MS, STORAGE_KEYS } from './config.js';
 import {
-  state,
+  markAsRead,
   saveSet,
+  state,
   toggleBookmark,
-  applyTheme,
-  applyFontSize,
-  updateHeaderHeightVar
+  toggleRead,
+  toggleSelectedTag
 } from './state.js';
 import {
-  mergeArticles,
-  fetchInitialArticlesData,
-  loadNextOlderMonth,
-  getFiltered
-} from './articles.js';
+  ensureArticleBody,
+  ensureMonthChunkLoaded,
+  fetchArticlesData,
+  fetchMarketRegimeDaily,
+  getFilteredArticles,
+  normalizeArticle
+} from './data.js';
 import {
-  updateCounts,
+  applyFontSize,
+  applyTheme,
+  renderArticleView,
+  renderDailyView,
+  renderList,
+  renderPager,
+  renderRegimeBlock,
+  renderSubFilters,
   renderTickerBar,
   renderTrendBar,
-  renderSubFilters,
-  renderList,
-  refreshArticleHighlight,
-  renderPager,
-  selectArticle,
-  selectDailyView
+  updateCounts,
+  updateHeaderHeightVar
 } from './render.js';
 
-let isComposingSearch = false;
-let searchDebounceTimer = null;
-
-function applySearchFilterNow() {
-  renderList();
-  renderTrendBar();
-  renderPager();
-  refreshArticleHighlight();
-}
-
-async function handleLoadOlderMonth() {
-  if (state.isLoadingMoreMonths) return;
-  state.isLoadingMoreMonths = true;
-  renderList();
-  try {
-    const loaded = await loadNextOlderMonth();
-    if (loaded) {
-      renderTickerBar();
-      updateCounts();
-      renderTrendBar();
-    }
-  } catch (_) {
-    // Allow retry on network failure
-  } finally {
-    state.isLoadingMoreMonths = false;
-    renderList();
-    renderPager();
+function scrollReaderToTop() {
+  if (window.innerWidth <= 840) {
+    document.getElementById('reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
+export async function selectArticle(id, opts = { updateHash: true, scroll: true }) {
+  const article = state.allArticles.find(a => a.id === id);
+  if (!article) return;
+
+  state.currentDailyDate = null;
+  state.currentId = id;
+  if (markAsRead(id)) updateCounts();
+
+  if (opts.updateHash !== false) {
+    const nextHash = '#id=' + encodeURIComponent(id);
+    if (location.hash !== nextHash) location.hash = nextHash;
+  }
+
+  renderList();
+  renderPager();
+
+  let targetArticle = article;
+  if (!targetArticle.bodyLoaded && !targetArticle.html) {
+    const bodyEl = document.getElementById('article-body');
+    if (bodyEl) bodyEl.innerHTML = '<p class="empty-msg">記事本文を読み込み中...</p>';
+    targetArticle = await ensureArticleBody(article, state.allArticles);
+    if (state.currentId !== id || state.currentDailyDate) return;
+    renderTickerBar();
+    renderList();
+  }
+
+  renderArticleView(targetArticle);
+  renderPager();
+
+  if (opts.scroll !== false) scrollReaderToTop();
+}
+
+export async function selectDailyView(dateStr, opts = { updateHash: true, scroll: true }) {
+  const dayArticles = state.allArticles
+    .filter(a => a.date === dateStr)
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  if (!dayArticles.length) return;
+
+  state.currentDailyDate = dateStr;
+  state.currentId = null;
+  let readChanged = false;
+  dayArticles.forEach(a => {
+    if (markAsRead(a.id)) readChanged = true;
+  });
+  if (readChanged) updateCounts();
+
+  if (opts.updateHash !== false) {
+    const nextHash = '#daily=' + encodeURIComponent(dateStr);
+    if (location.hash !== nextHash) location.hash = nextHash;
+  }
+
+  renderList();
+  renderPager();
+
+  if (dayArticles.some(a => !a.bodyLoaded && !a.html)) {
+    const bodyEl = document.getElementById('article-body');
+    if (bodyEl) bodyEl.innerHTML = '<p class="empty-msg">1日まとめを読み込み中...</p>';
+    await ensureMonthChunkLoaded(String(dateStr).slice(0, 7), state.allArticles);
+    if (state.currentDailyDate !== dateStr) return;
+    renderTickerBar();
+  }
+
+  const hydratedDayArticles = state.allArticles
+    .filter(a => a.date === dateStr)
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  renderDailyView(dateStr, hydratedDayArticles);
+
+  if (opts.scroll !== false) scrollReaderToTop();
+}
+
 function bindEvents() {
-  const searchInput = document.getElementById('search');
-  searchInput.addEventListener('compositionstart', () => {
-    isComposingSearch = true;
-  });
-  searchInput.addEventListener('compositionend', () => {
-    isComposingSearch = false;
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(applySearchFilterNow, 180);
-  });
-  searchInput.addEventListener('input', () => {
-    if (isComposingSearch) return;
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(applySearchFilterNow, 180);
+  let searchTimer = null;
+  document.getElementById('search').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      renderList();
+      renderPager();
+      if (state.currentDailyDate) {
+        selectDailyView(state.currentDailyDate, { updateHash: false, scroll: false });
+      } else if (state.currentId) {
+        selectArticle(state.currentId, { updateHash: false, scroll: false });
+      }
+    }, SEARCH_DEBOUNCE_MS);
   });
 
   document.getElementById('ticker-bar').addEventListener('click', e => {
     const chip = e.target.closest('.ticker-chip');
-    if (chip && chip.dataset.articleId) {
-      selectArticle(chip.dataset.articleId);
-    }
+    if (chip && chip.dataset.articleId) selectArticle(chip.dataset.articleId);
   });
 
   document.getElementById('trend-bar').addEventListener('click', e => {
+    const clearBtn = e.target.closest('.trend-clear-btn[data-clear-tag]');
+    if (clearBtn) {
+      toggleSelectedTag(null);
+      renderTrendBar();
+      renderList();
+      renderPager();
+      if (state.currentId && !state.currentDailyDate) {
+        const cur = state.allArticles.find(a => a.id === state.currentId);
+        if (cur) renderArticleView(cur);
+      }
+      return;
+    }
+
     const chip = e.target.closest('.trend-chip');
     if (!chip || !chip.dataset.tag) return;
-    const isSame = searchInput.value.trim().toLowerCase() === chip.dataset.tag.toLowerCase();
-    searchInput.value = isSame ? '' : chip.dataset.tag;
-    clearTimeout(searchDebounceTimer);
-    applySearchFilterNow();
+    toggleSelectedTag(chip.dataset.tag);
+    renderTrendBar();
+    renderList();
+    renderPager();
+    if (state.currentId && !state.currentDailyDate) {
+      const cur = state.allArticles.find(a => a.id === state.currentId);
+      if (cur) renderArticleView(cur);
+    }
   });
 
   document.getElementById('article-list').addEventListener('click', e => {
-    if (e.target.closest('.load-more-months-btn')) {
-      handleLoadOlderMonth();
-      return;
-    }
     const dailyBtn = e.target.closest('.daily-view-btn');
     if (dailyBtn && dailyBtn.dataset.daily) {
       selectDailyView(dailyBtn.dataset.daily);
       return;
     }
     const btn = e.target.closest('.article-item');
-    if (btn && btn.dataset.id) {
-      selectArticle(btn.dataset.id);
-    }
+    if (btn && btn.dataset.id) selectArticle(btn.dataset.id);
   });
 
   document.getElementById('article-body').addEventListener('click', e => {
+    const readBtn = e.target.closest('.read-toggle-btn');
+    if (readBtn && readBtn.dataset.readId) {
+      const isRead = toggleRead(readBtn.dataset.readId);
+      updateCounts();
+      renderList();
+      readBtn.classList.toggle('is-read', isRead);
+      readBtn.setAttribute('aria-pressed', String(isRead));
+      readBtn.textContent = isRead ? '✓ 既読（未読に戻す）' : '○ 未読（既読にする）';
+      return;
+    }
+
     const bmBtn = e.target.closest('.bookmark-toggle-btn');
     if (bmBtn && bmBtn.dataset.bookmarkId) {
       const saved = toggleBookmark(bmBtn.dataset.bookmarkId);
       updateCounts();
       renderList();
-      renderPager();
       bmBtn.classList.toggle('saved', saved);
+      bmBtn.setAttribute('aria-pressed', String(saved));
       bmBtn.textContent = saved ? '★ 保存済み' : '☆ 保存する';
       return;
     }
 
     const tagBtn = e.target.closest('.tag-btn');
     if (tagBtn && tagBtn.dataset.tag) {
-      searchInput.value = tagBtn.dataset.tag;
-      clearTimeout(searchDebounceTimer);
-      applySearchFilterNow();
+      const nextTag = toggleSelectedTag(tagBtn.dataset.tag);
+      renderTrendBar();
+      renderList();
+      renderPager();
+      document.querySelectorAll('#article-body .tag-btn').forEach(btn => {
+        const active = Boolean(nextTag && btn.dataset.tag && btn.dataset.tag.toLowerCase() === nextTag.toLowerCase());
+        btn.classList.toggle('active', active);
+      });
     }
   });
 
   document.getElementById('article-pager').addEventListener('click', e => {
     const btn = e.target.closest('.pager-btn');
-    if (btn && btn.dataset.id) {
-      selectArticle(btn.dataset.id);
-    }
+    if (btn && btn.dataset.id) selectArticle(btn.dataset.id);
   });
+
+  const mobileNav = document.getElementById('mobile-mini-nav');
+  if (mobileNav) {
+    mobileNav.addEventListener('click', e => {
+      const btn = e.target.closest('.mini-nav-btn[data-mobile-action]');
+      if (!btn) return;
+      const action = btn.dataset.mobileAction;
+      if (action === 'list') {
+        const sidebar = document.querySelector('.sidebar');
+        if (sidebar) sidebar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (action === 'reader') {
+        const reader = document.getElementById('reader');
+        if (reader) reader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (action === 'top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  }
 
   document.querySelectorAll('.section-tab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -148,11 +243,9 @@ function bindEvents() {
       renderSubFilters();
       renderList();
 
-      const filtered = getFiltered();
+      const filtered = getFilteredArticles(state, document.getElementById('search').value);
       if (filtered.length && !filtered.some(a => a.id === state.currentId)) {
         selectArticle(filtered[0].id, { updateHash: true, scroll: false });
-      } else {
-        renderPager();
       }
     });
   });
@@ -184,11 +277,15 @@ function bindEvents() {
   });
 
   document.getElementById('mark-all-read').addEventListener('click', () => {
-    getFiltered().forEach(a => state.readIds.add(a.id));
+    const filtered = getFilteredArticles(state, document.getElementById('search').value);
+    filtered.forEach(a => state.readIds.add(a.id));
     saveSet(STORAGE_KEYS.read, state.readIds);
     updateCounts();
     renderList();
-    renderPager();
+    if (state.currentId && !state.currentDailyDate) {
+      const cur = state.allArticles.find(a => a.id === state.currentId);
+      if (cur) renderArticleView(cur);
+    }
   });
 
   document.querySelectorAll('.font-btn').forEach(btn => {
@@ -211,12 +308,6 @@ function bindEvents() {
     }
   });
 
-  if (typeof ResizeObserver === 'function') {
-    const headerEl = document.getElementById('site-header');
-    if (headerEl) {
-      new ResizeObserver(updateHeaderHeightVar).observe(headerEl);
-    }
-  }
   window.addEventListener('resize', updateHeaderHeightVar);
 }
 
@@ -227,9 +318,12 @@ async function init() {
   updateHeaderHeightVar();
   bindEvents();
 
+  fetchMarketRegimeDaily().then(renderRegimeBlock);
+
   try {
-    const raw = await fetchInitialArticlesData();
-    mergeArticles(raw);
+    const raw = await fetchArticlesData();
+    state.allArticles = (Array.isArray(raw) ? raw : []).map(normalizeArticle);
+    state.allArticles.sort((a, b) => b.title.localeCompare(a.title));
 
     renderTickerBar();
     updateCounts();
@@ -242,10 +336,10 @@ async function init() {
     const hashId = params.get('id');
 
     if (hashDaily) {
-      selectDailyView(hashDaily, { updateHash: false, scroll: false });
+      await selectDailyView(hashDaily, { updateHash: false, scroll: false });
     } else {
       const target = state.allArticles.find(a => a.id === hashId) || state.allArticles[0];
-      if (target) selectArticle(target.id, { updateHash: false, scroll: false });
+      if (target) await selectArticle(target.id, { updateHash: false, scroll: false });
     }
   } catch (e) {
     document.getElementById('article-list').innerHTML =

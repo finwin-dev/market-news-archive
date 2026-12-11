@@ -1,26 +1,39 @@
 /**
- * @fileoverview Allowlist-based HTML sanitizer and HTML character escaper.
- * Dependencies: none.
+ * @fileoverview Security boundary for untrusted HTML, URLs, and path segments.
+ *
+ * SECURITY INVARIANTS:
+ * 1. Allowlist-only HTML sanitization: never rely on a denylist.
+ * 2. Reconstruct DOM nodes cleanly into a DocumentFragment to prevent mXSS
+ *    (double-parsing) and nested <template>/<svg>/<math> bypasses.
+ * 3. Only allow http://, https://, and in-page #fragment URLs on <a> tags.
+ * 4. Validate monthly chunk identifiers strictly against /^\d{4}-(0[1-9]|1[0-2])$/.
  */
 
-export const ALLOWED_HTML_TAGS = new Set([
+/** Tags permitted inside rendered article bodies. */
+export const ALLOWED_TAGS = Object.freeze(new Set([
   'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-  'P', 'BR', 'HR', 'UL', 'OL', 'LI',
+  'P', 'BR', 'HR',
+  'UL', 'OL', 'LI',
   'STRONG', 'B', 'EM', 'I', 'CODE', 'PRE', 'BLOCKQUOTE',
-  'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD',
-  'DIV', 'SPAN', 'A', 'MARK'
-]);
+  'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD',
+  'A', 'DIV', 'SPAN'
+]));
 
-export const DROP_ENTIRELY_TAGS = new Set([
-  'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH',
-  'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'OPTION',
-  'LINK', 'META', 'BASE', 'NOSCRIPT', 'TEMPLATE'
-]);
+/** Tags whose entire subtree (including text content) must be dropped. */
+export const DROP_SUBTREE_TAGS = Object.freeze(new Set([
+  'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'APPLET',
+  'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT', 'NOFRAMES',
+  'HEAD', 'TITLE', 'META', 'LINK', 'BASE',
+  'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'OPTION'
+]));
+
+/** CSS classes permitted on sanitized wrapper elements. */
+const ALLOWED_DIV_CLASSES = Object.freeze(new Set(['table-wrap']));
 
 /**
- * Escapes HTML special characters for safe interpolation.
- * @param {string} s
- * @return {string}
+ * Escapes HTML special characters for safe interpolation in text/attribute contexts.
+ * @param {unknown} s
+ * @returns {string}
  */
 export function escapeHtml(s) {
   return String(s)
@@ -32,66 +45,123 @@ export function escapeHtml(s) {
 }
 
 /**
- * Sanitizes article HTML using an explicit tag and attribute allowlist.
- * @param {string} dirtyHtml
- * @return {string}
+ * Validates that a URL is safe for <a href>.
+ * Rejects javascript:, data:, vbscript:, protocol-relative //, and control chars.
+ * @param {unknown} rawUrl
+ * @returns {string | null} Trimmed safe URL or null if rejected
  */
-export function sanitizeHtml(dirtyHtml) {
-  const template = document.createElement('template');
-  template.innerHTML = dirtyHtml || '';
+export function sanitizeHref(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const cleaned = rawUrl.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (!cleaned) return null;
+  if (cleaned.startsWith('#')) {
+    return /^#[A-Za-z0-9_-]+$/.test(cleaned) ? cleaned : null;
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch (_) {
+    return null;
+  }
+  return null;
+}
 
-  const cleanNode = parent => {
-    const children = Array.from(parent.childNodes);
-    for (const child of children) {
-      if (child.nodeType === Node.COMMENT_NODE) {
-        child.remove();
-        continue;
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+/**
+ * Validates a monthly JSON chunk key (e.g., "2026-12") to prevent path traversal.
+ * @param {unknown} monthKey
+ * @returns {boolean}
+ */
+export function isValidMonthKey(monthKey) {
+  return typeof monthKey === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey);
+}
 
-      const tag = child.tagName.toUpperCase();
-      if (DROP_ENTIRELY_TAGS.has(tag)) {
-        child.remove();
-        continue;
-      }
+/**
+ * Recursively clones only allowlisted elements and attributes into a clean DOM node.
+ * @param {Node} sourceNode
+ * @param {Document} doc
+ * @returns {Node | null}
+ */
+function sanitizeNode(sourceNode, doc) {
+  if (sourceNode.nodeType === 3) {
+    return doc.createTextNode(sourceNode.nodeValue || '');
+  }
+  if (sourceNode.nodeType !== 1) {
+    return null;
+  }
 
-      cleanNode(child);
+  const tag = String(sourceNode.tagName || '').toUpperCase();
+  if (DROP_SUBTREE_TAGS.has(tag)) {
+    return null;
+  }
 
-      if (!ALLOWED_HTML_TAGS.has(tag)) {
-        const frag = document.createDocumentFragment();
-        while (child.firstChild) frag.appendChild(child.firstChild);
-        child.replaceWith(frag);
-        continue;
-      }
+  if (!ALLOWED_TAGS.has(tag)) {
+    const frag = doc.createDocumentFragment();
+    for (const child of Array.from(sourceNode.childNodes)) {
+      const cleanChild = sanitizeNode(child, doc);
+      if (cleanChild) frag.appendChild(cleanChild);
+    }
+    return frag;
+  }
 
-      for (const attr of Array.from(child.attributes)) {
-        const name = attr.name.toLowerCase();
-        const val = attr.value.trim();
-        let keep = false;
+  const cleanEl = doc.createElement(tag.toLowerCase());
 
-        if (tag === 'A' && name === 'href') {
-          if (/^https?:\/\//i.test(val) || /^#[a-zA-Z0-9_-]+$/.test(val)) {
-            keep = true;
-          }
-        } else if (tag === 'DIV' && name === 'class' && val === 'table-wrap') {
-          keep = true;
-        } else if ((tag === 'TD' || tag === 'TH') && (name === 'colspan' || name === 'rowspan') && /^\d+$/.test(val)) {
-          keep = true;
-        }
-
-        if (!keep) child.removeAttribute(attr.name);
-      }
-
-      if (tag === 'A') {
-        const href = child.getAttribute('href');
-        if (href && /^https?:\/\//i.test(href)) {
-          child.setAttribute('target', '_blank');
-          child.setAttribute('rel', 'noopener noreferrer');
-        }
+  if (tag === 'A') {
+    const safeHref = sanitizeHref(sourceNode.getAttribute('href'));
+    if (safeHref) {
+      cleanEl.setAttribute('href', safeHref);
+      if (safeHref.startsWith('http://') || safeHref.startsWith('https://')) {
+        cleanEl.setAttribute('target', '_blank');
+        cleanEl.setAttribute('rel', 'noopener noreferrer');
       }
     }
-  };
+  } else if (tag === 'DIV') {
+    const cls = (sourceNode.getAttribute('class') || '').trim();
+    if (ALLOWED_DIV_CLASSES.has(cls)) {
+      cleanEl.setAttribute('class', cls);
+    }
+  } else if (tag === 'TH' || tag === 'TD') {
+    const colspan = sourceNode.getAttribute('colspan');
+    const rowspan = sourceNode.getAttribute('rowspan');
+    if (colspan && /^\d{1,2}$/.test(colspan)) cleanEl.setAttribute('colspan', colspan);
+    if (rowspan && /^\d{1,2}$/.test(rowspan)) cleanEl.setAttribute('rowspan', rowspan);
+  }
 
-  cleanNode(template.content);
-  return template.innerHTML;
+  for (const child of Array.from(sourceNode.childNodes)) {
+    const cleanChild = sanitizeNode(child, doc);
+    if (cleanChild) cleanEl.appendChild(cleanChild);
+  }
+
+  return cleanEl;
+}
+
+/**
+ * Parses dirty HTML into an inert <template> and reconstructs a clean DocumentFragment.
+ * @param {string} dirtyHtml
+ * @param {Document} [doc=document]
+ * @returns {DocumentFragment}
+ */
+export function sanitizeToFragment(dirtyHtml, doc = document) {
+  const template = doc.createElement('template');
+  template.innerHTML = String(dirtyHtml || '');
+
+  const out = doc.createDocumentFragment();
+  for (const child of Array.from(template.content.childNodes)) {
+    const clean = sanitizeNode(child, doc);
+    if (clean) out.appendChild(clean);
+  }
+  return out;
+}
+
+/**
+ * Returns sanitized HTML as a string (wrapper around sanitizeToFragment).
+ * @param {string} dirtyHtml
+ * @param {Document} [doc=document]
+ * @returns {string}
+ */
+export function sanitizeHtml(dirtyHtml, doc = document) {
+  const wrapper = doc.createElement('div');
+  wrapper.appendChild(sanitizeToFragment(dirtyHtml, doc));
+  return wrapper.innerHTML;
 }
