@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-12",
+  "updated_utc": "2026-12-12T04:50:24Z",
+  "regime": "Range",
+  "coinbasePremium": null,
+  "deribit25dSkew": null,
+  "fundingRates": null,
+  "metrics": [],
+  "summary": "直近24hデータ不足のため暫定レンジ判定",
+  "openInterest": null,
+  "liquidations24h": null,
+  "deribitGex": null,
+  "details": {
+    "window_start_utc": "2026-12-11T04:50:24Z",
+    "window_end_utc": "2026-12-12T04:50:24Z",
+    "symbols": [],
+    "tables_loaded": [],
+    "coinbase_premium_bps": {},
+    "funding_rates_8h": {},
+    "funding_dispersion_8h": {},
+    "deribit_25d_skew": {},
+    "deribit_atm_iv_7d": {},
+    "btc_return_24h_bps": null,
+    "btc_latest_1h_ret_bps": null,
+    "btc_max_abs_1h_ret_bps": null,
+    "depth_ratio_vs_24h_median": null,
+    "liq_dropped_outlier_rows": 0,
+    "liq_excluded_venues": []
+  }
+}
