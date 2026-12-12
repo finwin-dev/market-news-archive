@@ -1,6 +1,6 @@
 {
   "date": "2026-12-12",
-  "updated_utc": "2026-12-12T04:50:24Z",
+  "updated_utc": "2026-12-12T22:45:02Z",
   "regime": "Range",
   "coinbasePremium": null,
   "deribit25dSkew": null,
@@ -11,8 +11,8 @@
   "liquidations24h": null,
   "deribitGex": null,
   "details": {
-    "window_start_utc": "2026-12-11T04:50:24Z",
-    "window_end_utc": "2026-12-12T04:50:24Z",
+    "window_start_utc": "2026-12-11T22:45:02Z",
+    "window_end_utc": "2026-12-12T22:45:02Z",
     "symbols": [],
     "tables_loaded": [],
     "coinbase_premium_bps": {},
