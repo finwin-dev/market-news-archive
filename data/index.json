@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12 23:24",
-  "totalArticles": 59,
+  "updatedAt": "2026-12-12 23:39",
+  "totalArticles": 60,
   "months": [
     {
       "month": "2026-12",
-      "count": 58,
+      "count": 59,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,34 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_6e6dc26cb9668d79",
+      "title": "2026-12-12_2330_速報クリプト",
+      "date": "2026-12-12",
+      "updated": "2026-12-12 23:31",
+      "section": "briefing",
+      "category": "速報",
+      "tags": [
+        "速報",
+        "DeFiハッキング",
+        "Hylo",
+        "フラッシュローン",
+        "Solana"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "hyUSD"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "SolanaのステーブルコインDeFi「Hylo」が12秒間のフラッシュローン攻撃を受けEarn Poolで約986万hyUSDが焼却",
+        "hyloSOLのレート乖離（約13%）を突かれ攻撃者の純利益は約519万ドル、hyUSDは0.84ドル付近へデペグ",
+        "Hyloは発生13分で緊急停止し48時間期限の10%報奨金を提示、BTCは48,063ドルへ反発し市場全体への波及は限定的"
+      ],
       "month": "2026-12"
     },
     {
