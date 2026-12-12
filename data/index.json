@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13 08:39",
-  "totalArticles": 60,
+  "updatedAt": "2026-12-13 08:54",
+  "totalArticles": 61,
   "months": [
     {
       "month": "2026-12",
-      "count": 59,
+      "count": 60,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_a72c173b2757f874",
+      "title": "2026-12-13_0800_朝ブリーフィング",
+      "date": "2026-12-13",
+      "updated": "2026-12-13 08:39",
+      "section": "briefing",
+      "category": "朝",
+      "tags": [
+        "デイリーPlaybook",
+        "ポジション分析",
+        "日銀短観",
+        "米PPI",
+        "Glamsterdam"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "USDJPY",
+        "US10Y",
+        "SPX",
+        "S"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "マイアミG20と日銀短観・米PPI・Oracle決算を控え、市場はイベント待ちのレンジ局面",
+        "ドル円161円台・米2-10年債スプレッド13bpとタカ派傾斜、BTCはマイナスFRとプット偏重で下値警戒が根強い",
+        "12/15 Sonic S大規模バーン・12/16 Ethereum Glamsterdamテストネット稼働など構造材料も集中"
+      ],
       "month": "2026-12"
     },
     {
