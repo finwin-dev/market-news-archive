@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12 09:09",
-  "totalArticles": 57,
+  "updatedAt": "2026-12-12 09:24",
+  "totalArticles": 58,
   "months": [
     {
       "month": "2026-12",
-      "count": 56,
+      "count": 57,
       "file": "posts/2026-12.json"
     },
     {
@@ -28,6 +28,25 @@
         "日本株先物",
         "暗号資産オンチェーン",
         "米長期金利"
+      ],
+      "watchAssets": [],
+      "regimeTag": "",
+      "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_a092d34276005311",
+      "title": "2026-12-12_0900_クリプト見解ダイジェスト",
+      "date": "2026-12-12",
+      "updated": "2026-12-12 09:15",
+      "section": "digest",
+      "category": "ダイジェスト",
+      "tags": [
+        "ポスト量子",
+        "ビットコイン",
+        "マイナー・AI転換",
+        "イーサリアム",
+        "FRB・規制"
       ],
       "watchAssets": [],
       "regimeTag": "",
