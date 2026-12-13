@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13 09:24",
-  "totalArticles": 61,
+  "updatedAt": "2026-12-13 09:39",
+  "totalArticles": 62,
   "months": [
     {
       "month": "2026-12",
-      "count": 60,
+      "count": 61,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,35 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_7a7a3fa7bcd0aef2",
+      "title": "2026-12-13_0900_クリプト見解ダイジェスト",
+      "date": "2026-12-13",
+      "updated": "2026-12-13 09:30",
+      "section": "digest",
+      "category": "ダイジェスト",
+      "tags": [
+        "暗号・耐量子",
+        "BTC ETF",
+        "マイニング",
+        "DeFiセキュリティ",
+        "Solana"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "HYPE",
+        "KAS"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "多数派はBTC ETFの6週ぶり流入転換（5億7,090万ドル）と難易度7.18%低下でパニック一服と見る",
+        "逆張り警戒：BTC署名保守者が古典計算での前計算型攻撃による2027年実鍵侵害リスクを警告",
+        "ETH ETFは史上最長11週連続流出、AIエージェントによるKaspa 3,700万ドル救出やHylo 520万ドル流出など脆弱性も露呈"
+      ],
       "month": "2026-12"
     },
     {
