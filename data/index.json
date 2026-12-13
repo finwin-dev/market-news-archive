@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14 08:39",
-  "totalArticles": 64,
+  "updatedAt": "2026-12-14 08:54",
+  "totalArticles": 65,
   "months": [
     {
       "month": "2026-12",
-      "count": 63,
+      "count": 64,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_663cc422b61545c1",
+      "title": "2026-12-14_0800_朝ブリーフィング",
+      "date": "2026-12-14",
+      "updated": "2026-12-14 08:50",
+      "section": "briefing",
+      "category": "朝",
+      "tags": [
+        "デイリーPlaybook",
+        "日銀短観",
+        "米株先物反発",
+        "BTC先物OI",
+        "USDT制裁監視"
+      ],
+      "watchAssets": [
+        "SPX",
+        "N225",
+        "USDJPY",
+        "WTI",
+        "BTC",
+        "ETH"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "週明け米株先物が反発（S&P +0.5%・ダウ+156ドル）、CME日経先物も58,570円（大証比+810円）と買い戻し先行",
+        "BTCは47,617ドルで揉み合い、先物OIはピーク比62.3%減の157億ドル付近へ縮小しマイナスFR・プット偏重が継続",
+        "FTがロシア制裁企業A7によるUSDT100億ドル超の制裁回避を報道、オフショアUSDT規制監視とHylo返還期限が構造材料"
+      ],
       "month": "2026-12"
     },
     {
