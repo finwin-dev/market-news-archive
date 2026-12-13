@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13 18:39",
-  "totalArticles": 62,
+  "updatedAt": "2026-12-13 18:54",
+  "totalArticles": 63,
   "months": [
     {
       "month": "2026-12",
-      "count": 61,
+      "count": 62,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_b788729edfe7f1dc",
+      "title": "2026-12-13_1800_週次まとめ",
+      "date": "2026-12-13",
+      "updated": "2026-12-13 18:49",
+      "section": "briefing",
+      "category": "週次",
+      "tags": [
+        "週次まとめ",
+        "FRB利上げ",
+        "AI資金調達懸念",
+        "耐量子移行",
+        "中銀ウィーク"
+      ],
+      "watchAssets": [
+        "SPX",
+        "N225",
+        "USDJPY",
+        "WTI",
+        "BTC",
+        "ETH"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "FRBが全会一致で25bp利上げ（4.00〜4.25%）＋2027年追加2回示唆、AIデータセンター資金調達懸念と重なり米日株が週間3〜4%急落",
+        "イスラエル政権交代と米下院の対イラン戦争停止決議で原油が77ドル台へ急落、米政府閉鎖も回避し週末前にパニックは一服",
+        "BTCは耐量子懸念の急落から48,600ドル台へ反発し現物ETFも6週ぶり純流入（5億7,090万ドル）、来週はG20と日欧英の中銀ウィークが焦点"
+      ],
       "month": "2026-12"
     },
     {
