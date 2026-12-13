@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13 19:39",
-  "totalArticles": 63,
+  "updatedAt": "2026-12-13 19:54",
+  "totalArticles": 64,
   "months": [
     {
       "month": "2026-12",
-      "count": 62,
+      "count": 63,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_4c1f2844e780ddb9",
+      "title": "2026-12-13_1900_夕ブリーフィング",
+      "date": "2026-12-13",
+      "updated": "2026-12-13 19:41",
+      "section": "briefing",
+      "category": "夕",
+      "tags": [
+        "Pre-NYチェック",
+        "ホルムズ海峡",
+        "マイアミG20",
+        "ビットコイン反落",
+        "ETH流入急増"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "WTI",
+        "USDJPY",
+        "US10Y",
+        "SPX"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "イラン革命防衛隊がホルムズ海峡でタンカー3隻の機雷接触・炎上を発表、明朝08:00 JSTの原油オープンに急反発リスク",
+        "マイアミG20でトランプ・習近平夕食会の準備進むも主要国際機関トップ不在で抜本合意は限定的との見方",
+        "BTCは16:55 JSTに48,605ドルまで上昇後に47,728ドルへ反落、BinanceへのETH日次流入は2年ぶり高水準へ急増"
+      ],
       "month": "2026-12"
     },
     {
