@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15 08:24",
-  "totalArticles": 67,
+  "updatedAt": "2026-12-15 08:39",
+  "totalArticles": 68,
   "months": [
     {
       "month": "2026-12",
-      "count": 66,
+      "count": 67,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_f3152ace179c4163",
+      "title": "2026-12-15_0800_朝ブリーフィング",
+      "date": "2026-12-15",
+      "updated": "2026-12-15 08:30",
+      "section": "briefing",
+      "category": "朝",
+      "tags": [
+        "米株反落",
+        "Oracle決算",
+        "BTC45000ドル攻防",
+        "GENIUS法",
+        "米PPI"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "SPX",
+        "ORCL",
+        "USDJPY",
+        "MU"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "S&P500が7,000割れへ反落、BTCはJST早朝に45,604ドル（-4.1%）へ急落し45,000ドル防衛線を試す",
+        "Oracle決算はクラウド基盤+146%・最終200億ドル調達完了で時間外小反発も、四半期FCFマイナス244億ドルが重荷",
+        "OCCがGENIUS法施行（1月18日）に向けステーブルコイン連邦認可窓口を開設、今夜は米11月PPIとG20米中夕食会"
+      ],
       "month": "2026-12"
     },
     {
