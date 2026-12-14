@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14 09:24",
-  "totalArticles": 65,
+  "updatedAt": "2026-12-14 09:39",
+  "totalArticles": 66,
   "months": [
     {
       "month": "2026-12",
-      "count": 64,
+      "count": 65,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,35 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_b47a3b1646f901cc",
+      "title": "2026-12-14_0900_クリプト見解ダイジェスト",
+      "date": "2026-12-14",
+      "updated": "2026-12-14 09:26",
+      "section": "digest",
+      "category": "ダイジェスト",
+      "tags": [
+        "Strategy自社株買い",
+        "USDT制裁回避",
+        "CryptoQuant",
+        "Galaxy",
+        "Perp DEX"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "USDT",
+        "MSTR",
+        "ALP"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "StrategyのQ4資本配分は優先株STRC自社株買いが20億2,000万ドルとBTC購入（3億7,830万ドル）の5倍超に拡大",
+        "CryptoQuant：BTC先物OIは月間安値圏の157億ドルへ縮小、一方BinanceへのETH日次流入は27,148 ETHと2025年6月以来の高水準",
+        "FT報道でロシア制裁企業A7のUSDT108億ドル回避スキームが発覚、Perp DEX「Aster」は残存ALPへ日次1%手数料を開始"
+      ],
       "month": "2026-12"
     },
     {
