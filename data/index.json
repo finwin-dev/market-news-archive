@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14 18:54",
-  "totalArticles": 66,
+  "updatedAt": "2026-12-14 19:09",
+  "totalArticles": 67,
   "months": [
     {
       "month": "2026-12",
-      "count": 65,
+      "count": 66,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_5315d2822557a149",
+      "title": "2026-12-14_1900_夕ブリーフィング",
+      "date": "2026-12-14",
+      "updated": "2026-12-14 19:08",
+      "section": "briefing",
+      "category": "夕",
+      "tags": [
+        "Pre-NYチェック",
+        "日銀短観上振れ",
+        "ドル円162円接近",
+        "ホルムズ原油反発",
+        "Oracle決算"
+      ],
+      "watchAssets": [
+        "N225",
+        "USDJPY",
+        "WTI",
+        "BTC",
+        "ETH",
+        "ORCL"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "日銀短観（大企業製造業+27）が予想上振れ、日経平均は+1,118円高の58,683円へ急反発もドル円は161.91円へ円安進行",
+        "ホルムズ海峡でタンカー被弾・炎上を受けWTI原油が78ドル付近へ反発、欧州株は銀行・自動車主導で小幅高",
+        "欧州勢のドル買いに伴いBTCは46,880ドル（-1.45%）へ47,000ドル割れ、今夜は引け後のOracle決算（CDS400bp超）が最大焦点"
+      ],
       "month": "2026-12"
     },
     {
