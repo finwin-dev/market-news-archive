@@ -23,12 +23,12 @@ script-src 'self';
 style-src 'self';
 connect-src 'self';
 img-src 'self' data:;
-manifest-src 'self' data:;
+manifest-src 'self';
 base-uri 'none';
 form-action 'none';
 ```
 
-- `data:` is restricted strictly to `img-src` (inline SVG favicon) and `manifest-src`. The PWA manifest (`manifest.webmanifest`) and `apple-touch-icon.png` are now loaded from `'self'`, so `manifest-src ... data:` is no longer required by the page itself; it is left unchanged here and can be tightened in a dedicated CSP change.
+- `data:` is restricted strictly to `img-src` (inline SVG favicon). Both the PWA manifest (`manifest.webmanifest`) and `apple-touch-icon.png` are loaded from `'self'`, and `manifest-src` permits `'self'` only.
 - `frame-ancestors` is not supported in `<meta>` CSP; if clickjacking protection is needed in the future, place a reverse proxy (e.g., Cloudflare) in front of GitHub Pages to emit HTTP security headers.
 
 ## 3. HTML Sanitizer Specification (`js/sanitize.js`)

@@ -22,7 +22,7 @@ python3 -m http.server 8000
 
 ## テスト実行
 
-Node.js 18 以上の標準テストランナーでセキュリティ・単体テストを実行できます（外部パッケージ不要）。
+Node.js 20.11 以上（GitHub Actions CI は Node 22）の標準テストランナーでセキュリティ・単体テストを実行できます（外部パッケージ不要）。
 
 ```bash
 npm test
@@ -30,7 +30,15 @@ npm test
 #           node --test tests/lazy-sort.test.mjs
 ```
 
-`npm test` の対象は `package.json` の `test` スクリプトに列挙されたスイート（`tests/security.test.mjs`＝セキュリティ・単体テスト、`tests/lazy-sort.test.mjs`＝日付降順ソート（#2）と遅延ロード時の検索・ティッカー・トレンドタグ（#3）の回帰テスト）です。新しい `tests/*.test.mjs` を追加したら、`npm test` でも実行されるようにしてください。
+`npm test` は `package.json` の `node --test "tests/*.test.mjs"` を実行し、`tests/` 配下の全スイートを自動でカバーします（GitHub Actions CI も同じコマンドを実行）。
+
+- `tests/security.test.mjs`: セキュリティ・単体テスト
+- `tests/lazy-sort.test.mjs`: 日付降順ソート（#2）・遅延ロード時の検索／ティッカー／トレンドタグ（#3）
+- `tests/storage.test.mjs`: `localStorage` 読み書き遮断時の耐性（#4）
+- `tests/pwa.test.mjs`: PWA マニフェスト・アイコン・`manifest-src 'self'` CSP 検証（#5）
+- `tests/sanitize.test.mjs`: `js/sanitize.js` の XSS ペイロード実行テスト（#6）
+- `tests/chunk-fetch.test.mjs`: チャンク取得のキャッシュキー固定・同時実行数制御・失敗クールダウン
+- `tests/ci-workflow.test.mjs`: CI ワークフローの最小権限・SHA 固定ガード
 
 ## GAS 同期のセットアップ（5ファイル構成・記事データ専用）
 

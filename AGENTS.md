@@ -13,12 +13,17 @@ This document is the authoritative engineering guide for AI coding agents workin
 
 ```text
 market-news-site/
+├── .github/
+│   └── workflows/
+│       └── ci.yml            # GitHub Actions CI running npm test (PRs & pushes to main)
 ├── AGENTS.md                 # AI agent instructions & invariants (this file)
 ├── README.md                 # Human setup, local preview, and deployment guide
 ├── package.json              # ES module config & npm test script
 ├── .gitignore                # Excludes gas-sync/, _backup_*/, *.gs, *.zip, .env*
 ├── index.html                # App shell + strict CSP <meta> + ES module entry
 ├── style.css                 # Themeable CSS (light/dark, sm/md/lg font scale)
+├── manifest.webmanifest      # Same-origin PWA manifest (served from 'self')
+├── apple-touch-icon.png      # Same-origin 180x180 PNG icon
 ├── js/
 │   ├── config.js             # Immutable constants (no DOM/storage side effects)
 │   ├── state.js              # Centralized app state + localStorage persistence
@@ -38,8 +43,15 @@ market-news-site/
 │   ├── index.json            # Monthly chunk index (v2: [{ month, count, file }])
 │   └── YYYY-MM.json          # Monthly article chunks (synced by GAS)
 └── tests/
+    ├── helpers/
+    │   └── mini-dom.mjs      # Zero-dependency stand-in DOM for sanitizer execution tests
     ├── security.test.mjs     # Zero-dependency Node.js security & unit test suite
-    └── lazy-sort.test.mjs    # Regression tests: date-desc sort (#2) and lazy index search/ticker/trend tags (#3)
+    ├── lazy-sort.test.mjs    # Regression tests: date-desc sort (#2) and lazy index search/ticker/trend tags (#3)
+    ├── storage.test.mjs      # localStorage blocked/throwing resilience (#4)
+    ├── pwa.test.mjs          # PWA manifest, icon & manifest-src 'self' CSP checks (#5)
+    ├── sanitize.test.mjs     # XSS payload execution tests against js/sanitize.js (#6)
+    ├── chunk-fetch.test.mjs  # Stable cache key, bounded concurrency & failure cooldown (#11)
+    └── ci-workflow.test.mjs  # CI least-privilege & SHA-pinning guards (#13)
 ```
 
 ### Strict Dependency DAG (Do Not Introduce Cycles)
@@ -86,11 +98,10 @@ sanitize.js ─────────────┴────────�
 Run before committing any change:
 
 ```bash
-# Run security & unit tests (requires Node.js 18+)
+# Run all security & unit tests (requires Node.js 20.11+; CI uses Node 22)
 npm test
-# Scope: the node:test suites listed in the "test" script of package.json, i.e. tests/security.test.mjs
-# and tests/lazy-sort.test.mjs. Any new tests/*.test.mjs file must also be run by `npm test`
-# (add it to that script, or switch it to a glob) so that CI and local runs cover the same files.
+# Scope: package.json runs `node --test "tests/*.test.mjs"`, automatically executing
+# every tests/*.test.mjs suite locally and in GitHub Actions CI (.github/workflows/ci.yml).
 
 # Run a single suite
 node --test tests/security.test.mjs
