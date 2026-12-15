@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15 19:24",
-  "totalArticles": 69,
+  "updatedAt": "2026-12-15 19:39",
+  "totalArticles": 70,
   "months": [
     {
       "month": "2026-12",
-      "count": 68,
+      "count": 69,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,36 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_b4e0ae2e077ad3c5",
+      "title": "2026-12-15_1900_夕ブリーフィング",
+      "date": "2026-12-15",
+      "updated": "2026-12-15 19:34",
+      "section": "briefing",
+      "category": "夕",
+      "tags": [
+        "中国指標下振れ",
+        "BTC強制清算と反発",
+        "欧州半導体安",
+        "米11月PPI",
+        "G20米中夕食会"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "SPX",
+        "NI225",
+        "USDJPY",
+        "US10Y"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "中国11月指標の全面下振れで日経-0.83%・KOSPI-2.7%・欧州STOXX600も半導体安で軟調",
+        "BTCは6.6億ドル超の清算で一時43,662ドルへ急落後、欧州時間に45,232ドルへV字反発",
+        "米株先物はPre-NYで+0.7〜+0.8%反発、今夜22:30 JSTの米11月PPIと明朝のG20米中夕食会を注視"
+      ],
       "month": "2026-12"
     },
     {
