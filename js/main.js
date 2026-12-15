@@ -13,11 +13,16 @@ import {
   toggleSelectedTag
 } from './state.js';
 import {
+  compareArticlesAsc,
+  compareArticlesDesc,
+  ensureAllMonthChunksLoaded,
   ensureArticleBody,
   ensureMonthChunkLoaded,
+  ensureTickerSourcesLoaded,
   fetchArticlesData,
   fetchMarketRegimeDaily,
   getFilteredArticles,
+  getUnloadedMonthKeys,
   normalizeArticle
 } from './data.js';
 import {
@@ -43,6 +48,17 @@ function scrollReaderToTop() {
   }
 }
 
+/**
+ * Re-renders every view derived from article metadata after monthly chunks were merged
+ * (ticker bar, trend tags, list summaries / read-time, pager).
+ */
+function refreshAfterChunkLoad() {
+  renderTickerBar();
+  renderTrendBar();
+  renderList();
+  renderPager();
+}
+
 export async function selectArticle(id, opts = { updateHash: true, scroll: true }) {
   const article = state.allArticles.find(a => a.id === id);
   if (!article) return;
@@ -64,9 +80,8 @@ export async function selectArticle(id, opts = { updateHash: true, scroll: true 
     const bodyEl = document.getElementById('article-body');
     if (bodyEl) bodyEl.innerHTML = '<p class="empty-msg">記事本文を読み込み中...</p>';
     targetArticle = await ensureArticleBody(article, state.allArticles);
+    refreshAfterChunkLoad();
     if (state.currentId !== id || state.currentDailyDate) return;
-    renderTickerBar();
-    renderList();
   }
 
   renderArticleView(targetArticle);
@@ -78,7 +93,7 @@ export async function selectArticle(id, opts = { updateHash: true, scroll: true 
 export async function selectDailyView(dateStr, opts = { updateHash: true, scroll: true }) {
   const dayArticles = state.allArticles
     .filter(a => a.date === dateStr)
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort(compareArticlesAsc);
 
   if (!dayArticles.length) return;
 
@@ -102,13 +117,13 @@ export async function selectDailyView(dateStr, opts = { updateHash: true, scroll
     const bodyEl = document.getElementById('article-body');
     if (bodyEl) bodyEl.innerHTML = '<p class="empty-msg">1日まとめを読み込み中...</p>';
     await ensureMonthChunkLoaded(String(dateStr).slice(0, 7), state.allArticles);
+    refreshAfterChunkLoad();
     if (state.currentDailyDate !== dateStr) return;
-    renderTickerBar();
   }
 
   const hydratedDayArticles = state.allArticles
     .filter(a => a.date === dateStr)
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort(compareArticlesAsc);
 
   renderDailyView(dateStr, hydratedDayArticles);
 
@@ -119,9 +134,16 @@ function bindEvents() {
   let searchTimer = null;
   document.getElementById('search').addEventListener('input', () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
+    searchTimer = setTimeout(async () => {
+      const query = document.getElementById('search').value;
       renderList();
       renderPager();
+      // Body text (plainText/summary/tags) only exists in monthly chunks; load the missing ones before searching.
+      if (query.trim() && getUnloadedMonthKeys(state.allArticles).length) {
+        await ensureAllMonthChunksLoaded(state.allArticles);
+        if (document.getElementById('search').value !== query) return;
+        refreshAfterChunkLoad();
+      }
       if (state.currentDailyDate) {
         selectDailyView(state.currentDailyDate, { updateHash: false, scroll: false });
       } else if (state.currentId) {
@@ -323,13 +345,17 @@ async function init() {
   try {
     const raw = await fetchArticlesData();
     state.allArticles = (Array.isArray(raw) ? raw : []).map(normalizeArticle);
-    state.allArticles.sort((a, b) => b.title.localeCompare(a.title));
+    state.allArticles.sort(compareArticlesDesc);
 
     renderTickerBar();
     updateCounts();
     renderSubFilters();
     renderTrendBar();
     renderList();
+
+    // The light index has no bodies: fetch the chunks behind the newest briefings so the ticker bar can render,
+    // then redraw ticker/trend tags/list (independent of which article the URL hash opens).
+    ensureTickerSourcesLoaded(state.allArticles).then(refreshAfterChunkLoad).catch(() => {});
 
     const params = new URLSearchParams(location.hash.slice(1));
     const hashDaily = params.get('daily');

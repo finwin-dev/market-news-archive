@@ -21,6 +21,103 @@ export function resetChunkCache() {
   inFlightMonths.clear();
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function cmpDescStr(x, y) {
+  if (x === y) return 0;
+  return x < y ? 1 : -1;
+}
+
+/**
+ * Comparator: newest article first. Orders by ISO date (YYYY-MM-DD) desc, then updated desc,
+ * then title desc (code-unit order, locale independent), then id desc.
+ * Never sorts by title alone, so non-ISO titles cannot be pinned above newer articles.
+ * Articles without a valid ISO date sort last.
+ * @param {Record<string, any>} a
+ * @param {Record<string, any>} b
+ */
+export function compareArticlesDesc(a, b) {
+  const da = ISO_DATE_RE.test(String(a?.date || '')) ? String(a.date) : '';
+  const db = ISO_DATE_RE.test(String(b?.date || '')) ? String(b.date) : '';
+  return (
+    cmpDescStr(da, db) ||
+    cmpDescStr(String(a?.updated || ''), String(b?.updated || '')) ||
+    cmpDescStr(String(a?.title || ''), String(b?.title || '')) ||
+    cmpDescStr(String(a?.id || ''), String(b?.id || ''))
+  );
+}
+
+/**
+ * Comparator: oldest article first (exact reverse of compareArticlesDesc), used for the daily view.
+ */
+export function compareArticlesAsc(a, b) {
+  return compareArticlesDesc(b, a);
+}
+
+/** Max number of newest briefings scanned for market tickers. */
+const TICKER_SOURCE_LIMIT = 10;
+
+/**
+ * Returns the newest briefing articles that feed the market ticker bar (expects allArticles sorted newest first).
+ * @param {Array<Record<string, any>>} allArticles
+ */
+export function getTickerSourceArticles(allArticles) {
+  return allArticles.filter(a => a.section === 'briefing').slice(0, TICKER_SOURCE_LIMIT);
+}
+
+function monthKeyOf(article) {
+  if (isValidMonthKey(article?.month)) return article.month;
+  const derived = String(article?.date || '').slice(0, 7);
+  return isValidMonthKey(derived) ? derived : '';
+}
+
+/**
+ * Lists validated month keys referenced by articles whose monthly chunk has not been loaded yet (newest first).
+ * @param {Array<Record<string, any>>} allArticles
+ * @returns {string[]}
+ */
+export function getUnloadedMonthKeys(allArticles) {
+  const keys = new Set();
+  for (const a of Array.isArray(allArticles) ? allArticles : []) {
+    const key = monthKeyOf(a);
+    if (key && !loadedMonths.has(key)) keys.add(key);
+  }
+  return [...keys].sort().reverse();
+}
+
+/**
+ * Loads several monthly chunks in parallel. Resolves true only when every chunk loaded.
+ * @param {string[]} monthKeys
+ * @param {Array<Record<string, any>>} allArticles
+ * @returns {Promise<boolean>}
+ */
+export async function ensureMonthChunksLoaded(monthKeys, allArticles) {
+  const results = await Promise.all([...new Set(monthKeys)].map(m => ensureMonthChunkLoaded(m, allArticles)));
+  return results.every(Boolean);
+}
+
+/**
+ * Loads every monthly chunk that is still missing so body text (plainText/summary/tags) is searchable.
+ * @param {Array<Record<string, any>>} allArticles
+ * @returns {Promise<boolean>}
+ */
+export async function ensureAllMonthChunksLoaded(allArticles) {
+  return await ensureMonthChunksLoaded(getUnloadedMonthKeys(allArticles), allArticles);
+}
+
+/**
+ * Loads the monthly chunks that hold the bodies of the newest briefings used by the ticker bar.
+ * @param {Array<Record<string, any>>} allArticles
+ * @returns {Promise<boolean>}
+ */
+export async function ensureTickerSourcesLoaded(allArticles) {
+  const keys = getTickerSourceArticles(allArticles)
+    .filter(a => !a.bodyLoaded && !a.html)
+    .map(monthKeyOf)
+    .filter(Boolean);
+  return await ensureMonthChunksLoaded(keys, allArticles);
+}
+
 /**
  * Normalizes a raw article JSON record into a consistent frontend shape.
  * @param {Record<string, any>} a
@@ -223,6 +320,8 @@ export async function ensureMonthChunkLoaded(monthKey, allArticles) {
             allArticles.push(full);
           }
         }
+        // Chunk merge may add or re-date articles; keep newest-first order.
+        allArticles.sort(compareArticlesDesc);
       }
       loadedMonths.add(monthKey);
       return true;
@@ -350,7 +449,7 @@ export async function fetchMarketRegimeDaily() {
  */
 export function extractLatestMarketTickers(allArticles) {
   const found = Object.create(null);
-  const briefings = allArticles.filter(a => a.section === 'briefing').slice(0, 10);
+  const briefings = getTickerSourceArticles(allArticles);
 
   for (const article of briefings) {
     const tmp = document.createElement('template');
