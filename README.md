@@ -7,6 +7,8 @@
 - **ビルド不要の ES Modules 構成**: 機能別に `js/` 配下へ分割しており、GitHub Pages でそのまま動作します。
 - **多層防御セキュリティ**: ホワイトリスト方式の DOM サニタイザ（`js/sanitize.js`）＋厳格な CSP（`index.html`）＋GAS のデータ専用同期。
 - **月別チャンク対応**: GAS が生成する `posts/index.json`（v2 形式）と `posts/YYYY-MM.json` を検証済みキーのみで安全に読み込みます（旧 `posts/articles.json` へのフォールバックにも対応）。
+- **軽量インデックスと遅延ロード**: まず本文なしの `data/index.json` で一覧を即時表示し、本文（`html` / `plainText` / `summary`）は必要になった月の `posts/YYYY-MM.json` だけを遅延取得します。未ロード月の本文検索・ティッカー・トレンドタグも、該当月の取得後に反映されます。記事は常に ISO 日付（`date`）の降順、次に `updated` の降順で並びます（`title` では並べません）。
+- **市況バナー**: `data/market_regime_daily.json`（任意・GAS 同期の対象外）があれば市況サマリーを表示します。無い・不正な場合は何も表示しません。
 - **閲覧機能**: セクション／カテゴリ絞り込み、未読・保存管理（`localStorage`）、1日まとめタイムライン、自動目次、検索ハイライト、ダークモード、文字サイズ切替。
 
 ## ローカルプレビュー
@@ -24,8 +26,11 @@ Node.js 18 以上の標準テストランナーでセキュリティ・単体テ
 
 ```bash
 npm test
-# または: node --test tests/security.test.mjs
+# 個別実行: node --test tests/security.test.mjs
+#           node --test tests/lazy-sort.test.mjs
 ```
+
+`npm test` の対象は `package.json` の `test` スクリプトに列挙されたスイート（`tests/security.test.mjs`＝セキュリティ・単体テスト、`tests/lazy-sort.test.mjs`＝日付降順ソート（#2）と遅延ロード時の検索・ティッカー・トレンドタグ（#3）の回帰テスト）です。新しい `tests/*.test.mjs` を追加したら、`npm test` でも実行されるようにしてください。
 
 ## GAS 同期のセットアップ（5ファイル構成・記事データ専用）
 
