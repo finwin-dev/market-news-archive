@@ -218,8 +218,10 @@ test('fetchArticlesData prioritizes data/index.json and falls back gracefully, e
     assert.equal(await ensureMonthChunkLoaded('../evil', articles), false);
 
     // 3. Lazy chunk loading fetches valid month and hydrates body
-    globalThis.fetch = async url => {
-      assert.match(String(url), /^posts\/2026-12\.json\?v=/);
+    globalThis.fetch = async (url, init) => {
+      // Stable cache key (no ?v=Date.now() buster); freshness comes from ETag revalidation.
+      assert.equal(String(url), 'posts/2026-12.json');
+      assert.equal(init?.cache, 'no-cache');
       return {
         ok: true,
         json: async () => [

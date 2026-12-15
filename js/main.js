@@ -140,7 +140,12 @@ function bindEvents() {
       renderPager();
       // Body text (plainText/summary/tags) only exists in monthly chunks; load the missing ones before searching.
       if (query.trim() && getUnloadedMonthKeys(state.allArticles).length) {
-        await ensureAllMonthChunksLoaded(state.allArticles);
+        // Newest months load first (2 at a time); refresh results as each chunk arrives, unless the query changed.
+        await ensureAllMonthChunksLoaded(state.allArticles, {
+          onChunkLoaded: () => {
+            if (document.getElementById('search').value === query) refreshAfterChunkLoad();
+          }
+        });
         if (document.getElementById('search').value !== query) return;
         refreshAfterChunkLoad();
       }

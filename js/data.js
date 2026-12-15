@@ -12,6 +12,14 @@ import { isValidMonthKey } from './sanitize.js';
 
 const loadedMonths = new Set();
 const inFlightMonths = new Map();
+/** month -> timestamp (ms) of the last failed chunk fetch; avoids re-hammering a broken chunk on every keystroke. */
+const failedMonths = new Map();
+let inFlightAllChunks = null;
+
+/** Max monthly chunks fetched at the same time when loading many (e.g. for body search). */
+export const CHUNK_FETCH_CONCURRENCY = 2;
+/** After a failed chunk fetch, do not retry the same chunk for this long. */
+export const CHUNK_RETRY_COOLDOWN_MS = 30000;
 
 /**
  * Resets internal monthly chunk fetch caches (primarily for unit tests).
@@ -19,6 +27,18 @@ const inFlightMonths = new Map();
 export function resetChunkCache() {
   loadedMonths.clear();
   inFlightMonths.clear();
+  failedMonths.clear();
+  inFlightAllChunks = null;
+}
+
+/**
+ * Same-origin JSON fetch that always revalidates with the server (ETag / If-None-Match) instead of
+ * appending a unique `?v=Date.now()` query: unchanged files come back as cheap 304 responses and the
+ * URL stays a stable cache key, while updates published by the sync job are still picked up immediately.
+ * @param {string} url
+ */
+function fetchRevalidated(url) {
+  return fetch(url, { cache: 'no-cache' });
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,23 +106,47 @@ export function getUnloadedMonthKeys(allArticles) {
 }
 
 /**
- * Loads several monthly chunks in parallel. Resolves true only when every chunk loaded.
+ * Loads several monthly chunks with bounded concurrency (CHUNK_FETCH_CONCURRENCY), in the given order.
+ * Chunks already loaded or in flight are never fetched twice. Resolves true only when every chunk loaded.
  * @param {string[]} monthKeys
  * @param {Array<Record<string, any>>} allArticles
+ * @param {{ onChunkLoaded?: (monthKey: string) => void }} [opts] Called after each chunk is merged (progressive UI refresh).
  * @returns {Promise<boolean>}
  */
-export async function ensureMonthChunksLoaded(monthKeys, allArticles) {
-  const results = await Promise.all([...new Set(monthKeys)].map(m => ensureMonthChunkLoaded(m, allArticles)));
+export async function ensureMonthChunksLoaded(monthKeys, allArticles, opts = {}) {
+  const queue = [...new Set(monthKeys)];
+  const results = [];
+  const worker = async () => {
+    while (queue.length) {
+      const month = queue.shift();
+      const wasLoaded = loadedMonths.has(month);
+      const ok = await ensureMonthChunkLoaded(month, allArticles);
+      results.push(ok);
+      if (ok && !wasLoaded && typeof opts.onChunkLoaded === 'function') {
+        try { opts.onChunkLoaded(month); } catch (_) {}
+      }
+    }
+  };
+  const workers = Array.from({ length: Math.min(CHUNK_FETCH_CONCURRENCY, queue.length) }, worker);
+  await Promise.all(workers);
   return results.every(Boolean);
 }
 
 /**
  * Loads every monthly chunk that is still missing so body text (plainText/summary/tags) is searchable.
+ * Concurrent callers (e.g. repeated searches) share one in-flight run.
  * @param {Array<Record<string, any>>} allArticles
+ * @param {{ onChunkLoaded?: (monthKey: string) => void }} [opts]
  * @returns {Promise<boolean>}
  */
-export async function ensureAllMonthChunksLoaded(allArticles) {
-  return await ensureMonthChunksLoaded(getUnloadedMonthKeys(allArticles), allArticles);
+export async function ensureAllMonthChunksLoaded(allArticles, opts = {}) {
+  if (inFlightAllChunks) return await inFlightAllChunks;
+  const run = ensureMonthChunksLoaded(getUnloadedMonthKeys(allArticles), allArticles, opts);
+  const tracked = run.finally(() => {
+    if (inFlightAllChunks === tracked) inFlightAllChunks = null;
+  });
+  inFlightAllChunks = tracked;
+  return await tracked;
 }
 
 /**
@@ -249,9 +293,8 @@ export function extractValidMonthKeys(months, limit = MAX_MONTHLY_CHUNKS) {
  * @returns {Promise<Array<Record<string, any>>>}
  */
 export async function fetchArticlesData() {
-  const bust = '?v=' + Date.now();
   try {
-    const lightRes = await fetch('data/index.json' + bust);
+    const lightRes = await fetchRevalidated('data/index.json');
     if (lightRes && lightRes.ok) {
       const idx = await lightRes.json();
       const entries = Array.isArray(idx)
@@ -262,14 +305,14 @@ export async function fetchArticlesData() {
   } catch (_) {}
 
   try {
-    const idxRes = await fetch('posts/index.json' + bust);
+    const idxRes = await fetchRevalidated('posts/index.json');
     if (idxRes && idxRes.ok) {
       const idx = await idxRes.json();
       const validMonths = extractValidMonthKeys(idx?.months);
       if (validMonths.length) {
         const chunks = await Promise.all(
           validMonths.map(m =>
-            fetch(`posts/${m}.json${bust}`)
+            fetchRevalidated(`posts/${m}.json`)
               .then(r => {
                 if (!r || !r.ok) return [];
                 loadedMonths.add(m);
@@ -284,7 +327,7 @@ export async function fetchArticlesData() {
     }
   } catch (_) {}
 
-  const res = await fetch('posts/articles.json' + bust);
+  const res = await fetchRevalidated('posts/articles.json');
   if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'unknown'));
   return await res.json();
 }
@@ -299,16 +342,25 @@ export async function ensureMonthChunkLoaded(monthKey, allArticles) {
   if (!isValidMonthKey(monthKey)) return false;
   if (loadedMonths.has(monthKey)) return true;
 
+  const failedAt = failedMonths.get(monthKey);
+  if (failedAt !== undefined && Date.now() - failedAt < CHUNK_RETRY_COOLDOWN_MS) return false;
+
   if (inFlightMonths.has(monthKey)) {
     return await inFlightMonths.get(monthKey);
   }
 
   const promise = (async () => {
     try {
-      const res = await fetch(`posts/${monthKey}.json?v=${Date.now()}`);
-      if (!res || !res.ok) return false;
+      const res = await fetchRevalidated(`posts/${monthKey}.json`);
+      if (!res || !res.ok) {
+        failedMonths.set(monthKey, Date.now());
+        return false;
+      }
       const chunk = await res.json();
-      if (!Array.isArray(chunk)) return false;
+      if (!Array.isArray(chunk)) {
+        failedMonths.set(monthKey, Date.now());
+        return false;
+      }
 
       if (Array.isArray(allArticles)) {
         for (const rawItem of chunk) {
@@ -324,8 +376,10 @@ export async function ensureMonthChunkLoaded(monthKey, allArticles) {
         allArticles.sort(compareArticlesDesc);
       }
       loadedMonths.add(monthKey);
+      failedMonths.delete(monthKey);
       return true;
     } catch (_) {
+      failedMonths.set(monthKey, Date.now());
       return false;
     } finally {
       inFlightMonths.delete(monthKey);
@@ -433,7 +487,7 @@ export function validateMarketRegimeDaily(raw) {
  */
 export async function fetchMarketRegimeDaily() {
   try {
-    const res = await fetch('data/market_regime_daily.json?v=' + Date.now());
+    const res = await fetchRevalidated('data/market_regime_daily.json');
     if (!res || !res.ok) return null;
     const raw = await res.json();
     return validateMarketRegimeDaily(raw);
