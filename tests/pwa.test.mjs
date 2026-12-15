@@ -31,9 +31,14 @@ test('index.html links the manifest and apple-touch-icon as same-origin files, n
   assert.equal(linkHref('apple-touch-icon'), 'apple-touch-icon.png');
 });
 
-test('referenced manifest/icon are same-origin, so the existing CSP already permits them', () => {
-  assert.ok(directive('manifest-src').includes("'self'"));
+test('referenced manifest/icon are same-origin, and manifest-src permits only self (no data:)', () => {
+  assert.deepEqual(directive('manifest-src'), ["'self'"]);
   assert.ok(directive('img-src').includes("'self'"));
+});
+
+test('index.html uses mobile-web-app-capable instead of deprecated apple-mobile-web-app-capable', () => {
+  assert.match(html, /<meta\s+name="mobile-web-app-capable"\s+content="yes"\s*\/>/);
+  assert.doesNotMatch(html, /apple-mobile-web-app-capable/);
 });
 
 test('manifest.webmanifest is valid and its icons exist with the declared size', () => {
