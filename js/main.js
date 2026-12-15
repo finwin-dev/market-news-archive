@@ -6,6 +6,7 @@
 import { SEARCH_DEBOUNCE_MS, STORAGE_KEYS } from './config.js';
 import {
   markAsRead,
+  safeGetItem,
   saveSet,
   state,
   toggleBookmark,
@@ -334,9 +335,10 @@ function bindEvents() {
 }
 
 async function init() {
-  const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || localStorage.getItem('theme') || 'light';
+  // Storage may be blocked (strict privacy settings / sandboxed iframe): never let it abort startup.
+  const savedTheme = safeGetItem(STORAGE_KEYS.theme) || safeGetItem('theme') || 'light';
   applyTheme(savedTheme);
-  applyFontSize(localStorage.getItem(STORAGE_KEYS.font) || 'md');
+  applyFontSize(safeGetItem(STORAGE_KEYS.font) || 'md');
   updateHeaderHeightVar();
   bindEvents();
 
