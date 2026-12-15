@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15 09:24",
-  "totalArticles": 68,
+  "updatedAt": "2026-12-15 09:39",
+  "totalArticles": 69,
   "months": [
     {
       "month": "2026-12",
-      "count": 67,
+      "count": 68,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,35 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_2e33a35572820bee",
+      "title": "2026-12-15_0900_クリプト見解ダイジェスト",
+      "date": "2026-12-15",
+      "updated": "2026-12-15 09:24",
+      "section": "digest",
+      "category": "ダイジェスト",
+      "tags": [
+        "CryptoQuant",
+        "ETFフロー",
+        "Bitwise",
+        "GalaxyResearch",
+        "FRB発言"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "HYPE",
+        "XRP"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "CryptoQuant：BTC43,000ドル圏で現物テイカーが週次約40,000 BTCの純買い転換、先物主導の売りと逆行",
+        "米BTC現物ETFは5.71億ドル流入も木金で再流出、ETH現物ETFは11週連続流出（累計34億ドル）と明暗鮮明",
+        "Bitwiseがイタリア個人向けにHyperliquid含むETP10銘柄上場へ、FRB高官の連続クリプト批判と規制進展が交錯"
+      ],
       "month": "2026-12"
     },
     {
