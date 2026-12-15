@@ -21,6 +21,23 @@ export function loadJsonSet(key) {
 }
 
 /**
+ * Safely reads a raw string from localStorage. Returns `fallback` when storage is
+ * unavailable (blocked cookies / sandboxed iframe: accessing `localStorage` itself can throw)
+ * or when the key is missing.
+ * @param {string} key
+ * @param {string | null} [fallback]
+ * @returns {string | null}
+ */
+export function safeGetItem(key, fallback = null) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null || value === undefined ? fallback : value;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+/**
  * Safely persists a Set<string> to localStorage.
  * @param {string} key
  * @param {Set<string>} set
