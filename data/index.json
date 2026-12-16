@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16 08:54",
-  "totalArticles": 70,
+  "updatedAt": "2026-12-16 09:09",
+  "totalArticles": 72,
   "months": [
     {
       "month": "2026-12",
-      "count": 69,
+      "count": 71,
       "file": "posts/2026-12.json"
     },
     {
@@ -32,6 +32,66 @@
       "watchAssets": [],
       "regimeTag": "",
       "headlines": [],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_eda9251661058f75",
+      "title": "2026-12-16 朝のデイリーPlaybook：米PPIサービス粘着で株急落とBTC含み損比率11年ぶり高水準",
+      "date": "2026-12-16",
+      "updated": "2026-12-16 09:00",
+      "section": "briefing",
+      "category": "朝",
+      "tags": [
+        "米11月PPI",
+        "米株急落",
+        "BTC含み損11年ぶり高水準",
+        "トークン化ETF",
+        "米国株式Perp"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "SPX",
+        "USDJPY",
+        "US10Y",
+        "MU"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "米11月PPIは総合-0.1%もサービス+0.5%・コア+0.4%と粘着、ダウ-786ドル・S&P500は6,893へ急落",
+        "BTC含み損供給比率が11年ぶり高水準（K33）、Deriveオプションはクリスマス50,000ドル割れ確率74〜81%織り込み",
+        "SECがWisdomTreeのトークン化ETFにノーアクションレター発出、Coinbaseは米国株式Perp57銘柄を上場"
+      ],
+      "month": "2026-12"
+    },
+    {
+      "id": "art_9a6551094daffe51",
+      "title": "2026-12-16 クリプト見解ダイジェスト：GlassnodeのDXY107警戒とETF運用会社別偏り・NYSEデータ70チェーン展開",
+      "date": "2026-12-16",
+      "updated": "2026-12-16 09:05",
+      "section": "digest",
+      "category": "ダイジェスト",
+      "tags": [
+        "Glassnode",
+        "ETF内訳分析",
+        "Chainlink",
+        "耐量子・耐AI暗号",
+        "Web3インフラ"
+      ],
+      "watchAssets": [
+        "BTC",
+        "ETH",
+        "LINK",
+        "HYPE",
+        "XRP",
+        "SOL"
+      ],
+      "regimeTag": "Event-Driven",
+      "headlines": [
+        "Glassnode：DXY107突破でBTC安値再テスト警戒も、Realized Price（51,000ドル）割れは6カ月視座で強気評価",
+        "ETF内訳はFBTC単独+6.06億ドル偏重・出来高-22.7%減、アルトETF流出のなかHYPEのみ純流入を維持",
+        "Vitalik氏がETHの160-bit耐AI暗号を提案、ChainlinkはNYSEリアルタイム株式データを70超チェーンへ供給開始"
+      ],
       "month": "2026-12"
     },
     {
