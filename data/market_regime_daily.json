@@ -1,50 +1,360 @@
 {
+  "schema_version": 2,
   "date": "2026-12-16",
-  "updated_utc": "2026-12-16T09:30:01Z",
+  "updated_utc": "2026-12-16T22:30:03Z",
   "regime": "Event-Driven",
-  "coinbasePremium": "-0.091% (-9.1 bps)",
-  "deribit25dSkew": "BTC: +17.90% / ETH: +18.90%",
+  "coinbasePremium": "-0.104% (-10.4 bps)",
+  "deribit25dSkew": "BTC: +19.07% / ETH: +11.86%",
   "fundingRates": {
-    "BTC": "-0.001%",
-    "ETH": "+0.004%",
-    "SOL": "+0.004%"
+    "BTC": "+0.005%",
+    "ETH": "+0.003%",
+    "SOL": "+0.002%"
   },
   "metrics": [
     {
       "label": "主要OI",
-      "value": "BTC: $12.02B / ETH: $6.85B / SOL: $1.22B"
+      "value": "BTC: $12.71B / ETH: $7.02B / SOL: $1.23B"
     },
     {
       "label": "24h清算",
-      "value": "$48.5M (L $28.2M / S $20.3M)"
+      "value": "$55.0M (L $40.1M / S $14.9M)"
     },
     {
       "label": "Deribit GEX",
-      "value": "BTC: -$60.6M / ETH: -$3.9M"
+      "value": "BTC: -$64.3M / ETH: -$4.2M"
     },
     {
       "label": "Deribit 7d IV",
-      "value": "BTC: 85.7% / ETH: 83.7%"
+      "value": "BTC: 71.8% / ETH: 68.9%"
     }
   ],
-  "summary": "IV高水準(85.7%)・25d Skew偏り(+17.9%)によりイベント主導局面",
+  "summary": "25d Skew偏り(+19.1%)によりイベント主導局面",
   "openInterest": {
-    "BTC": 12018146565.0,
-    "ETH": 6848517598.25,
-    "SOL": 1218847460.72
+    "BTC": 12713672863.25,
+    "ETH": 7020683524.35,
+    "SOL": 1229724074.36
   },
   "liquidations24h": {
-    "total_usd": 48450660.84,
-    "long_usd": 28155571.44,
-    "short_usd": 20295089.4
+    "total_usd": 54978400.67,
+    "long_usd": 40093346.99,
+    "short_usd": 14885053.68
   },
   "deribitGex": {
-    "BTC": -60600606.33,
-    "ETH": -3870749.22
+    "BTC": -64347798.09,
+    "ETH": -4237613.76
+  },
+  "derivatives": {
+    "basis_bps": {
+      "BTC": -2.44,
+      "ETH": -3.63,
+      "SOL": -5.69
+    },
+    "top_trader_ls_ratio": {
+      "BTC": 1.9873,
+      "ETH": 2.2482,
+      "SOL": 1.6404
+    },
+    "taker_buy_sell_ratio": {
+      "BTC": 1.1504,
+      "ETH": 1.3198,
+      "SOL": 1.2074
+    },
+    "oi_price_quadrant_24h": "Short Build",
+    "oi_price_quadrant_24h_by_symbol": {
+      "BTC": "Short Build",
+      "ETH": "Long Liquidation",
+      "SOL": "Long Liquidation"
+    }
+  },
+  "options": {
+    "atm_iv_7d": {
+      "BTC": 0.7177,
+      "ETH": 0.68946
+    },
+    "atm_iv_30d": {
+      "BTC": 0.73205,
+      "ETH": 0.74129
+    },
+    "iv_term_spread_7d_30d": {
+      "BTC": -0.01435,
+      "ETH": -0.05183
+    },
+    "skew_25d_7d": {
+      "BTC": 0.19073,
+      "ETH": 0.11863
+    },
+    "skew_25d_30d": {
+      "BTC": 0.18243,
+      "ETH": 0.13085
+    },
+    "put_call_oi_ratio": {
+      "BTC": 0.812,
+      "ETH": 0.5754
+    },
+    "max_pain_usd": {
+      "BTC": 49000.0,
+      "ETH": 1440.0
+    },
+    "max_pain_30d_usd": {
+      "BTC": 60000.0,
+      "ETH": 1670.0
+    },
+    "gex_usd": {
+      "BTC": -64347798.09,
+      "ETH": -4237613.76
+    },
+    "gamma_flip_usd": {
+      "BTC": 47665.78,
+      "ETH": 1489.82
+    },
+    "distance_to_flip_pct": {
+      "BTC": -7.32,
+      "ETH": -9.05
+    }
+  },
+  "indicators": {
+    "btc_price_usd": {
+      "value": 44003.18,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": -2.89,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "eth_price_usd": {
+      "value": 1351.03,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": -3.93,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "sol_price_usd": {
+      "value": 54.21,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": -2.82,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "btc_open_interest_usd": {
+      "value": 12713672863.25,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": 1.54,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "total_open_interest_usd": {
+      "value": 20964080461.96,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": 0.48,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "coinbase_premium_bps": {
+      "value": -10.43,
+      "unit": "bps",
+      "chg_unit": "bps",
+      "chg_1d": -0.95,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "funding_rate_8h": {
+      "value": 5.3e-05,
+      "unit": "rate_8h",
+      "chg_unit": "rate_8h",
+      "chg_1d": -2.3e-05,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "basis_bps": {
+      "value": -2.44,
+      "unit": "bps",
+      "chg_unit": "bps",
+      "chg_1d": 1.39,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "top_trader_ls_ratio": {
+      "value": 1.9873,
+      "unit": "ratio",
+      "chg_unit": "ratio",
+      "chg_1d": 0.1429,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "taker_buy_sell_ratio": {
+      "value": 1.1504,
+      "unit": "ratio",
+      "chg_unit": "ratio",
+      "chg_1d": -1.1441,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "liquidations_24h_usd": {
+      "value": 54978400.67,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": -19.82,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "deribit_atm_iv_7d": {
+      "value": 0.7177,
+      "unit": "iv",
+      "chg_unit": "iv",
+      "chg_1d": -0.01096,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "deribit_atm_iv_30d": {
+      "value": 0.73205,
+      "unit": "iv",
+      "chg_unit": "iv",
+      "chg_1d": 0.03434,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "iv_term_spread_7d_30d": {
+      "value": -0.01435,
+      "unit": "iv",
+      "chg_unit": "iv",
+      "chg_1d": -0.0453,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "deribit_25d_skew": {
+      "value": 0.19073,
+      "unit": "iv",
+      "chg_unit": "iv",
+      "chg_1d": -0.02898,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "deribit_25d_skew_30d": {
+      "value": 0.18243,
+      "unit": "iv",
+      "chg_unit": "iv",
+      "chg_1d": 0.00503,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "deribit_put_call_oi_ratio": {
+      "value": 0.812,
+      "unit": "ratio",
+      "chg_unit": "ratio",
+      "chg_1d": -0.0041,
+      "chg_7d": null,
+      "zscore_90d": null
+    },
+    "deribit_gex_usd": {
+      "value": -64347798.09,
+      "unit": "usd",
+      "chg_unit": "pct",
+      "chg_1d": null,
+      "chg_7d": null,
+      "zscore_90d": null
+    }
+  },
+  "tradfi_last_close_date": "2026-12-16",
+  "tradfi": {
+    "SPX": {
+      "close": 6974.08,
+      "chg_1d": 1.17,
+      "chg_7d": -3.91,
+      "last_close_date": "2026-12-16",
+      "unit": "index",
+      "chg_unit": "pct",
+      "source": "yahoo:^GSPC"
+    },
+    "NDX": {
+      "close": 26252.68,
+      "chg_1d": 2.04,
+      "chg_7d": -2.23,
+      "last_close_date": "2026-12-16",
+      "unit": "index",
+      "chg_unit": "pct",
+      "source": "yahoo:^NDX"
+    },
+    "Nikkei225": {
+      "close": 58198.21,
+      "chg_1d": -0.83,
+      "chg_7d": -3.02,
+      "last_close_date": "2026-12-15",
+      "unit": "index",
+      "chg_unit": "pct",
+      "source": "yahoo:^N225"
+    },
+    "US10Y": {
+      "close": 4.895,
+      "chg_1d": 0.056,
+      "chg_7d": -0.042,
+      "last_close_date": "2026-12-16",
+      "unit": "pct",
+      "chg_unit": "pp",
+      "source": "yahoo:^TNX"
+    },
+    "US2Y": {
+      "close": 4.67,
+      "chg_1d": -0.05,
+      "chg_7d": -0.16,
+      "last_close_date": "2026-12-15",
+      "unit": "pct",
+      "chg_unit": "pp",
+      "source": "fred:DGS2"
+    },
+    "USDJPY": {
+      "close": 162.122,
+      "chg_1d": 0.22,
+      "chg_7d": 0.86,
+      "last_close_date": "2026-12-16",
+      "unit": "fx",
+      "chg_unit": "pct",
+      "source": "yahoo:JPY=X"
+    },
+    "DXY": {
+      "close": 106.562,
+      "chg_1d": 0.8,
+      "chg_7d": 1.83,
+      "last_close_date": "2026-12-16",
+      "unit": "index",
+      "chg_unit": "pct",
+      "source": "yahoo:DX-Y.NYB"
+    },
+    "Gold": {
+      "close": 3676.5,
+      "chg_1d": -1.65,
+      "chg_7d": -3.3,
+      "last_close_date": "2026-12-16",
+      "unit": "usd",
+      "chg_unit": "pct",
+      "source": "yahoo:GC=F"
+    },
+    "VIX": {
+      "close": 23.77,
+      "chg_1d": -6.42,
+      "chg_7d": 14.66,
+      "last_close_date": "2026-12-16",
+      "unit": "index",
+      "chg_unit": "pct",
+      "source": "yahoo:^VIX"
+    }
+  },
+  "meta": {
+    "schema_version": 2,
+    "generated_utc": "2026-12-16T22:30:03Z",
+    "window_hours": 24.0,
+    "history_days_available": 6,
+    "zscore_window_days": 90,
+    "zscore_min_days": 7,
+    "tradfi_last_close_date": "2026-12-16",
+    "missing_fields": []
   },
   "details": {
-    "window_start_utc": "2026-12-15T09:30:01Z",
-    "window_end_utc": "2026-12-16T09:30:01Z",
+    "window_start_utc": "2026-12-15T22:30:03Z",
+    "window_end_utc": "2026-12-16T22:30:03Z",
     "symbols": [
       "BTC",
       "ETH",
@@ -56,32 +366,85 @@
       "option_surface"
     ],
     "coinbase_premium_bps": {
-      "BTC": -9.11,
-      "ETH": -8.21,
-      "SOL": -6.44
+      "BTC": -10.43,
+      "ETH": -12.03,
+      "SOL": -7.68
     },
     "funding_rates_8h": {
-      "BTC": -1.3682257400159996e-05,
-      "ETH": 4.045305587548e-05,
-      "SOL": 3.7394908084139996e-05
+      "BTC": 5.2926665041640004e-05,
+      "ETH": 2.65921070945e-05,
+      "SOL": 2.0560779161899998e-05
     },
     "funding_dispersion_8h": {
-      "BTC": 0.00025139,
-      "ETH": 7.8444e-05,
-      "SOL": 9.37732e-05
+      "BTC": 0.00016642000000000002,
+      "ETH": 0.00010400000000000001,
+      "SOL": 0.00012054000000000001
+    },
+    "basis_bps": {
+      "BTC": -2.44,
+      "ETH": -3.63,
+      "SOL": -5.69
+    },
+    "top_trader_ls_ratio": {
+      "BTC": 1.9873,
+      "ETH": 2.2482,
+      "SOL": 1.6404
+    },
+    "taker_buy_sell_ratio": {
+      "BTC": 1.1504,
+      "ETH": 1.3198,
+      "SOL": 1.2074
+    },
+    "oi_price_quadrant_24h": "Short Build",
+    "oi_price_quadrant_24h_by_symbol": {
+      "BTC": "Short Build",
+      "ETH": "Long Liquidation",
+      "SOL": "Long Liquidation"
     },
     "deribit_25d_skew": {
-      "BTC": 0.17904,
-      "ETH": 0.18904
+      "BTC": 0.19073,
+      "ETH": 0.11863
+    },
+    "deribit_25d_skew_30d": {
+      "BTC": 0.18243,
+      "ETH": 0.13085
     },
     "deribit_atm_iv_7d": {
-      "BTC": 0.85691,
-      "ETH": 0.83672
+      "BTC": 0.7177,
+      "ETH": 0.68946
     },
-    "btc_return_24h_bps": -217.12,
-    "btc_latest_1h_ret_bps": -183.85,
-    "btc_max_abs_1h_ret_bps": 227.48,
-    "depth_ratio_vs_24h_median": 0.829,
+    "deribit_atm_iv_30d": {
+      "BTC": 0.73205,
+      "ETH": 0.74129
+    },
+    "iv_term_spread_7d_30d": {
+      "BTC": -0.01435,
+      "ETH": -0.05183
+    },
+    "deribit_put_call_oi_ratio": {
+      "BTC": 0.812,
+      "ETH": 0.5754
+    },
+    "deribit_max_pain_usd": {
+      "BTC": 49000.0,
+      "ETH": 1440.0
+    },
+    "deribit_max_pain_30d_usd": {
+      "BTC": 60000.0,
+      "ETH": 1670.0
+    },
+    "gamma_flip_usd": {
+      "BTC": 47665.78,
+      "ETH": 1489.82
+    },
+    "distance_to_flip_pct": {
+      "BTC": -7.32,
+      "ETH": -9.05
+    },
+    "btc_return_24h_bps": -283.35,
+    "btc_latest_1h_ret_bps": -4.88,
+    "btc_max_abs_1h_ret_bps": 234.01,
+    "depth_ratio_vs_24h_median": 0.959,
     "liq_dropped_outlier_rows": 0,
     "liq_excluded_venues": []
   }
