@@ -2,6 +2,12 @@
 
 This document is the authoritative engineering guide for AI coding agents working on `market-news-site` (deployed to GitHub Pages from `finwin-dev/market-news-archive`).
 
+## 0. Safety & Boundaries (Common 3 Guards)
+
+- Do not read, scan, modify, or commit `.secrets` / `.secrets/` or `OmniWealthBackup` (`.secrets` / `OmniWealthBackup` 禁止).
+- Never print, log, echo, expose, or commit API keys, tokens, credentials, or `.env*` / `.secrets` contents (シークレット出力禁止).
+- Do not access, read, or modify files outside this repository root unless explicitly instructed by the user (越境禁止).
+
 ## 1. Architecture Overview
 
 - **Hosting**: Static GitHub Pages (zero build step, zero external CDN dependencies).
