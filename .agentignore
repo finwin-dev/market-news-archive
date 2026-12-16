@@ -1,0 +1,13 @@
+.git/
+.env
+.env.*
+.secrets/
+.secrets
+OmniWealthBackup/
+gas-sync/
+_backup_*/
+*.gs
+*.zip
+*.log
+posts/*.json
+data/*.json
