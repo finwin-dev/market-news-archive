@@ -1,50 +1,50 @@
 {
-  "date": "2026-12-15",
-  "updated_utc": "2026-12-15T22:45:02Z",
+  "date": "2026-12-16",
+  "updated_utc": "2026-12-16T09:30:01Z",
   "regime": "Event-Driven",
-  "coinbasePremium": "-0.097% (-9.7 bps)",
-  "deribit25dSkew": "BTC: +20.42% / ETH: +15.39%",
+  "coinbasePremium": "-0.091% (-9.1 bps)",
+  "deribit25dSkew": "BTC: +17.90% / ETH: +18.90%",
   "fundingRates": {
-    "BTC": "+0.007%",
-    "ETH": "+0.006%",
-    "SOL": "+0.006%"
+    "BTC": "-0.001%",
+    "ETH": "+0.004%",
+    "SOL": "+0.004%"
   },
   "metrics": [
     {
       "label": "主要OI",
-      "value": "BTC: $12.39B / ETH: $7.07B / SOL: $1.23B"
+      "value": "BTC: $12.02B / ETH: $6.85B / SOL: $1.22B"
     },
     {
       "label": "24h清算",
-      "value": "$63.1M (L $41.5M / S $21.6M)"
+      "value": "$48.5M (L $28.2M / S $20.3M)"
     },
     {
       "label": "Deribit GEX",
-      "value": "BTC: -$61.9M / ETH: -$3.4M"
+      "value": "BTC: -$60.6M / ETH: -$3.9M"
     },
     {
       "label": "Deribit 7d IV",
-      "value": "BTC: 74.2% / ETH: 68.7%"
+      "value": "BTC: 85.7% / ETH: 83.7%"
     }
   ],
-  "summary": "25d Skew偏り(+20.4%)によりイベント主導局面",
+  "summary": "IV高水準(85.7%)・25d Skew偏り(+17.9%)によりイベント主導局面",
   "openInterest": {
-    "BTC": 12387319959.49,
-    "ETH": 7065296912.55,
-    "SOL": 1232136538.83
+    "BTC": 12018146565.0,
+    "ETH": 6848517598.25,
+    "SOL": 1218847460.72
   },
   "liquidations24h": {
-    "total_usd": 63086397.8,
-    "long_usd": 41478725.76,
-    "short_usd": 21607672.03
+    "total_usd": 48450660.84,
+    "long_usd": 28155571.44,
+    "short_usd": 20295089.4
   },
   "deribitGex": {
-    "BTC": -61863278.43,
-    "ETH": -3438488.99
+    "BTC": -60600606.33,
+    "ETH": -3870749.22
   },
   "details": {
-    "window_start_utc": "2026-12-14T22:45:02Z",
-    "window_end_utc": "2026-12-15T22:45:02Z",
+    "window_start_utc": "2026-12-15T09:30:01Z",
+    "window_end_utc": "2026-12-16T09:30:01Z",
     "symbols": [
       "BTC",
       "ETH",
@@ -56,32 +56,32 @@
       "option_surface"
     ],
     "coinbase_premium_bps": {
-      "BTC": -9.67,
-      "ETH": -8.68,
-      "SOL": -8.27
+      "BTC": -9.11,
+      "ETH": -8.21,
+      "SOL": -6.44
     },
     "funding_rates_8h": {
-      "BTC": 7.314217631302e-05,
-      "ETH": 5.982856882540001e-05,
-      "SOL": 5.727088514188e-05
+      "BTC": -1.3682257400159996e-05,
+      "ETH": 4.045305587548e-05,
+      "SOL": 3.7394908084139996e-05
     },
     "funding_dispersion_8h": {
-      "BTC": 0.00012057,
-      "ETH": 0.0001,
-      "SOL": 9.9124e-05
+      "BTC": 0.00025139,
+      "ETH": 7.8444e-05,
+      "SOL": 9.37732e-05
     },
     "deribit_25d_skew": {
-      "BTC": 0.20416,
-      "ETH": 0.15392
+      "BTC": 0.17904,
+      "ETH": 0.18904
     },
     "deribit_atm_iv_7d": {
-      "BTC": 0.74247,
-      "ETH": 0.68691
+      "BTC": 0.85691,
+      "ETH": 0.83672
     },
-    "btc_return_24h_bps": -153.67,
-    "btc_latest_1h_ret_bps": -68.75,
-    "btc_max_abs_1h_ret_bps": 203.32,
-    "depth_ratio_vs_24h_median": 0.902,
+    "btc_return_24h_bps": -217.12,
+    "btc_latest_1h_ret_bps": -183.85,
+    "btc_max_abs_1h_ret_bps": 227.48,
+    "depth_ratio_vs_24h_median": 0.829,
     "liq_dropped_outlier_rows": 0,
     "liq_excluded_venues": []
   }
